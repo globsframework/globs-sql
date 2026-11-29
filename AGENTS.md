@@ -1,8 +1,8 @@
-# CLAUDE.md
+# AGENTS.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+This file provides guidance to AI coding agents (Claude Code, Codex, Vibe, …) when working with code in this repository.
 
-This repo is one clone inside the `globs` workspace — read `../CLAUDE.md` first for the ecosystem-wide
+This repo is one clone inside the `globs` workspace — read `../AGENTS.md` first for the ecosystem-wide
 conventions (Glob metamodel, annotations as Globs, no-reflection-on-the-hot-path, per-repo release cycles).
 
 ## What this repo is

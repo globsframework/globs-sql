@@ -8,6 +8,17 @@ import java.time.LocalDate;
 import java.util.List;
 import java.time.ZonedDateTime;
 
+/**
+ * Builds an insert of one row: {@code set} the values, then {@code getRequest().apply()}.
+ * <pre>{@code
+ * db.getCreateBuilder(Customer.TYPE)
+ *         .set(Customer.ID, 3)
+ *         .set(Customer.NAME, "Bea")
+ *         .getRequest()
+ *         .apply();
+ * }</pre>
+ * @see SqlConnection#populate(java.util.Collection)
+ */
 public interface CreateBuilder {
     CreateBuilder set(IntegerField field, Integer value);
 

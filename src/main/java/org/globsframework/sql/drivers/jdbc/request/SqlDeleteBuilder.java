@@ -10,6 +10,8 @@ import org.globsframework.sql.exceptions.SqlExceptions;
 import org.globsframework.sql.drivers.jdbc.impl.ValueConstraintVisitor;
 import org.globsframework.sql.drivers.jdbc.impl.WhereClauseConstraintVisitor;
 import org.globsframework.sql.utils.StringPrettyWriter;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -18,6 +20,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 
 public class SqlDeleteBuilder implements SqlRequest {
+    private static final Logger log = LoggerFactory.getLogger(SqlDeleteBuilder.class);
     private final Constraint constraint;
     private final String sqlStatement;
     private final PreparedStatement preparedStatement;
@@ -53,6 +56,7 @@ public class SqlDeleteBuilder implements SqlRequest {
         sqlStatement = prettyWriter.toString();
         try {
             preparedStatement = connection.prepareStatement(sqlStatement);
+            log.debug(sqlStatement);
         } catch (SQLException e) {
             throw new UnexpectedApplicationState("For delete request " + sqlStatement, e);
         }

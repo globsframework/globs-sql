@@ -148,16 +148,19 @@ public abstract class JdbcConnection implements SqlConnection {
         if (checker.tableExists(globType)) {
             return;
         }
-        LOGGER.info("Create table for " + globType.getName());
+        LOGGER.debug("Create table for {}", globType.getName());
         String request = createTableRequest(globType);
+        long start = System.nanoTime();
         try {
             PreparedStatement statement = connection.prepareStatement(request);
             statement.executeUpdate();
             statement.close();
-            LOGGER.info("sql create request : " + request);
+            sqlService.getListener().onStatement(request, start - System.nanoTime(), -1, null);
+            LOGGER.debug("sql create request : {}", request);
         } catch (SQLException e) {
             String message = "Invalid creation request: " + request;
             LOGGER.error(message);
+            sqlService.getListener().onStatement(request, start - System.nanoTime(), -1, e);
             throw new UnexpectedApplicationState(message, e);
         }
         createIndexes(globType);

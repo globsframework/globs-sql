@@ -501,7 +501,7 @@ export DOCKER_HOST=unix:///run/user/$(id -u)/podman/podman.sock TESTCONTAINERS_R
 
 The suite is green on both backends.
 
-`CLAUDE.md` documents what a new dialect involves and the traps around identifier escaping.
+`AGENTS.md` documents what a new dialect involves and the traps around identifier escaping.
 
 ## License
 

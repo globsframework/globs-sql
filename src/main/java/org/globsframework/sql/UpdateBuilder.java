@@ -7,6 +7,17 @@ import org.globsframework.core.streams.accessors.*;
 import java.time.LocalDate;
 import java.time.ZonedDateTime;
 
+/**
+ * Builds an update of the rows matching the constraint given to
+ * {@link SqlConnection#getUpdateBuilder}: give the new values with {@code update(field, value)} (not
+ * {@code set}), then {@code getRequest().apply()}.
+ * <pre>{@code
+ * db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
+ *         .update(Customer.CITY, "Paris")
+ *         .getRequest()
+ *         .apply();
+ * }</pre>
+ */
 public interface UpdateBuilder {
 
     UpdateBuilder updateUntyped(Field field, Object value);

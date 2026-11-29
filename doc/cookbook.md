@@ -1,0 +1,131 @@
+# globs-sql cookbook
+
+`org.globsframework:globs-sql` (repo `globs-db`) — relational databases driven by GlobTypes: tables,
+columns and rows come from types, fields and Globs, and no SQL is written by hand. Read the core cookbook
+first. Every snippet is executed by `src/test/java/org/globsframework/sql/doc/CookbookTest.java`: keep the
+two in sync.
+
+```java
+import org.globsframework.sql.SelectBuilder;
+import org.globsframework.sql.SelectQuery;
+import org.globsframework.sql.SqlConnection;
+import org.globsframework.sql.SqlService;
+import org.globsframework.sql.TableRef;
+import org.globsframework.sql.constraints.Constraints;
+import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
+import org.globsframework.sql.exceptions.UniqueConstraintViolation;
+import org.globsframework.core.streams.GlobStream;               // core: row-by-row reading
+import org.globsframework.core.streams.accessors.Accessor;
+```
+
+## Connect and run in a transaction
+
+```java
+SqlService sql = new JdbcSqlService("jdbc:hsqldb:mem:db", "sa", "");   // url, user, password
+
+sql.runInTransaction(db -> db.createTable(Customer.TYPE));          // commit on return, rollback on exception
+int n = sql.inTransaction(db -> …);                                 // same, returning a value
+List<Glob> rows = sql.read(db -> …);                                // auto-commit connection, for queries
+```
+
+Lower level: `SqlConnection db = sql.getDb();` then `db.commit()` and `db.close()` yourself.
+
+The JDBC driver is **not** a dependency of globs-sql: add the one of your database (`org.hsqldb:hsqldb`,
+`org.postgresql:postgresql`, …) to your project. `JdbcSqlService` picks the dialect from the URL and must
+be `close()`d (it owns a connection pool when HikariCP is on the classpath).
+
+## Create and fill tables
+
+```java
+db.createTable(Customer.TYPE);       // one column per field, key fields as primary key; no-op if it exists
+db.populate(List.of(c1, c2, p1));    // one row per Glob (types may be mixed); only set fields are written
+db.getCreateBuilder(Customer.TYPE)   // one row, field by field
+        .set(Customer.ID, 3).set(Customer.NAME, "Bea")
+        .getRequest().apply();       // apply() runs it and returns the row count
+```
+
+Inserting an existing key throws `UniqueConstraintViolation`.
+
+- Names: the table is named after the type and the columns after the fields; override them with the
+  `DbTableName.create("…")` annotation on the type and `DbFieldName.create("…")` on a field
+  (`org.globsframework.sql.annotations`).
+- `GlobField`, `GlobArrayField`, unions and array fields have no SQL equivalent: they are stored as JSON
+  text in a string column and read back as Globs/arrays.
+- Upsert: `db.getCreateBuilder(TYPE).set(…).onConflictUpdate().getRequest().apply()` updates the other
+  columns when the key exists; `onConflictDoNothing()` keeps the existing row.
+
+## Query
+
+```java
+List<Glob> paris = db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.CITY, "Paris"))
+        .selectAll()                  // required: a query that selects nothing fails
+        .orderAsc(Customer.NAME)      // orderDesc, top(n), skip(n)
+        .getQuery()
+        .executeAsGlobs();            // Globs of Customer.TYPE
+```
+
+- `select(field)` instead of `selectAll()` reads only some columns: the other fields are left unset.
+- `executeAsGlobStream()` gives a lazy `Stream<Glob>` (close it); `execute()` gives a `GlobStream` read
+  row by row through accessors (below).
+- `getQuery()` gives a query that runs **once**: a second execution throws `Query closed`. To execute
+  the same query again, use `getNotAutoCloseQuery()` and close it yourself:
+
+```java
+try (SelectQuery query = db.getQueryBuilder(Customer.TYPE).selectAll().getNotAutoCloseQuery()) {
+    List<Glob> first = query.executeAsGlobs();
+    List<Glob> again = query.executeAsGlobs();
+}
+```
+
+## Constraints
+
+`Constraints.equal`, `notEqual`, `less`, `greater`, `strictlyLess`, `strictlyGreater`, `between`,
+`in(field, set)`, `notIn`, `isNull`, `isNotNull`, `contains`, `startWith`, `endWith` (and `…IgnoreCase`,
+`not…`), `and(…)`, `or(…)`, `not(…)`. There is no `like`.
+
+```java
+Constraints.and(Constraints.equal(Customer.CITY, "Paris"), Constraints.startWith(Customer.NAME, "Z"))
+```
+
+## Update and delete
+
+```java
+db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
+        .update(Customer.CITY, "Paris")           // update(...), where the create builder says set(...)
+        .getRequest().apply();
+db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).apply();
+```
+
+A request runs with `apply()`: there is no `run()` or `execute()`.
+
+## Joins
+
+The Globs a query builds carry the root type only; read the columns of a joined table through accessors.
+
+```java
+SelectBuilder qb = db.getQueryBuilder(Purchase.TYPE);
+TableRef purchase = qb.rootTable();
+TableRef customer = qb.table(Customer.TYPE);
+qb.innerJoin(customer, Constraints.equal(purchase.column(Purchase.CUSTOMER_ID), customer.column(Customer.ID)));
+qb.where(Constraints.equalsObject(customer.column(Customer.CITY), "Paris"));   // a column of the joined table
+Accessor name = qb.retrieveUnTyped(customer.column(Customer.NAME));
+Accessor id = qb.retrieveUnTyped(purchase.column(Purchase.ID));
+qb.orderAsc(Purchase.ID);
+try (SelectQuery query = qb.getQuery()) {
+    GlobStream rows = query.execute();
+    while (rows.next()) {
+        String line = name.getObjectValue() + ":" + id.getObjectValue();
+    }
+}
+```
+
+`leftJoin` keeps the rows without a match (null in the joined columns). `qb.table(sameType)` twice gives
+two aliases, for a self join. On a query without join, `stream.getAccessor(field)` also works after
+`selectAll()`.
+
+## Pitfalls
+
+- Select something (`selectAll()` / `select(field)`) before `getQuery()`.
+- `apply()` runs a request; `UpdateBuilder.update(…)` but `CreateBuilder.set(…)`.
+- A query from `getQuery()` runs once; use `getNotAutoCloseQuery()` to rerun it.
+- `createTable` does nothing when the table exists: it does not add missing columns (`addColumn`).

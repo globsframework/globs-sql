@@ -8,16 +8,62 @@ import org.globsframework.sql.constraints.Constraint;
 
 import java.time.Duration;
 
+/**
+ * Builds a query on the table of one type, obtained from {@link SqlConnection#getQueryBuilder}.
+ * <p>
+ * Select what to read — {@link #selectAll()}, {@code select(field)}, or an accessor through
+ * {@code select(field, ref)} / {@code retrieve...} — then add ordering ({@code orderAsc}, {@code orderDesc}),
+ * paging ({@code top}, {@code skip}), and call {@link #getQuery()}. A query that selects nothing fails.
+ * <p>
+ * <b>Joins.</b> {@link #rootTable()} is the queried table; {@link #table(GlobType)} names another one, joined
+ * with {@code innerJoin} / {@code leftJoin}. The Globs a query builds carry the root type only, so read
+ * the columns of a joined table through accessors:
+ * <pre>{@code
+ * SelectBuilder qb = db.getQueryBuilder(Purchase.TYPE);
+ * TableRef purchase = qb.rootTable();
+ * TableRef customer = qb.table(Customer.TYPE);
+ * qb.innerJoin(customer, Constraints.equal(purchase.column(Purchase.CUSTOMER_ID), customer.column(Customer.ID)));
+ * qb.where(Constraints.equalsObject(customer.column(Customer.CITY), "Paris"));
+ * Accessor name = qb.retrieveUnTyped(customer.column(Customer.NAME));
+ * Accessor id = qb.retrieveUnTyped(purchase.column(Purchase.ID));
+ * qb.orderAsc(Purchase.ID);
+ * try (SelectQuery query = qb.getQuery()) {
+ *     GlobStream rows = query.execute();
+ *     while (rows.next()) {
+ *         String line = name.getObjectValue() + ":" + id.getObjectValue();
+ *     }
+ * }
+ * }</pre>
+ */
 public interface SelectBuilder {
 
+    /**
+     * @return a query for a single execution: its statement is closed as soon as its result is, at the
+     *         end of {@code executeAsGlobs()} or when the stream or {@code GlobStream} it returned is
+     *         closed. To execute the same query several times, use {@link #getNotAutoCloseQuery()}.
+     */
     SelectQuery getQuery();
 
     SelectQuery getQuery(String sql);
 
+    /**
+     * Like {@link #getQuery()}, but the statement stays open after each execution, so the query can be
+     * executed again (with new values in the accessors its constraints read, for instance). The caller
+     * closes it, typically with try-with-resources:
+     * <pre>{@code
+     * try (SelectQuery query = db.getQueryBuilder(Customer.TYPE, constraint).selectAll().getNotAutoCloseQuery()) {
+     *     List<Glob> first = query.executeAsGlobs();
+     *     List<Glob> again = query.executeAsGlobs();
+     * }
+     * }</pre>
+     */
     SelectQuery getNotAutoCloseQuery();
 
     SelectBuilder select(Field field);
 
+    /**
+     * Selects every field of the root type: the Globs read have all their fields set.
+     */
     SelectBuilder selectAll();
 
     // ----------------------------------------------------------------------------------------

@@ -12,6 +12,22 @@ import org.globsframework.sql.constraints.impl.*;
 import java.time.LocalDate;
 import java.util.Set;
 
+/**
+ * Factory of the conditions used by queries, updates and deletes.
+ * <ul>
+ * <li>comparisons with a value: {@code equal}, {@code notEqual}, {@code less}, {@code greater},
+ *     {@code strictlyLess}, {@code strictlyGreater}, {@code between};</li>
+ * <li>sets and nulls: {@code in}, {@code notIn}, {@code isNull}, {@code isNotNull};</li>
+ * <li>strings: {@code contains}, {@code startWith}, {@code endWith} and their {@code IgnoreCase} and
+ *     {@code not} variants, regular expressions (there is no {@code like});</li>
+ * <li>combination: {@code and}, {@code or}, {@code not};</li>
+ * <li>columns of a joined table: the overloads taking a {@link org.globsframework.sql.ColumnRef}
+ *     ({@code equal(left, right)}, {@code equalsObject(column, value)}, ...).</li>
+ * </ul>
+ * <pre>{@code
+ * Constraints.and(Constraints.equal(Customer.CITY, "Paris"), Constraints.startWith(Customer.NAME, "Z"))
+ * }</pre>
+ */
 public class Constraints {
     private Constraints() {
     }
