@@ -10,19 +10,19 @@ import java.sql.SQLException;
 
 public class StringGeneratedKeyAccessor implements GeneratedKeyAccessor, StringAccessor {
     private final StringField field;
-    private ResultSet resultSet;
-    protected Boolean hasGeneratedKey;
-    private int index;
+    private boolean hasGeneratedKey;
+    private String generatedKey;
 
     public StringGeneratedKeyAccessor(StringField field) {
         this.field = field;
     }
 
     public void setResult(ResultSet resultSet, SqlService sqlService) {
-        hasGeneratedKey = true;
-        this.resultSet = resultSet;
+        reset();
         try {
-            index = resultSet.findColumn(sqlService.getColumnName(field, true));
+            int index = resultSet.findColumn(sqlService.getColumnName(field, false));
+            generatedKey = resultSet.getString(index);
+            hasGeneratedKey = true;
         } catch (SQLException e) {
             throw new SqlException(e);
         }
@@ -30,16 +30,13 @@ public class StringGeneratedKeyAccessor implements GeneratedKeyAccessor, StringA
 
     public void reset() {
         hasGeneratedKey = false;
+        generatedKey = null;
     }
 
 
     public String getString() {
         if (hasGeneratedKey) {
-            try {
-                return resultSet.getString(index);
-            } catch (SQLException e) {
-                throw new SqlException(e);
-            }
+            return generatedKey;
         } else {
             throw new SqlException("No generated key.");
         }

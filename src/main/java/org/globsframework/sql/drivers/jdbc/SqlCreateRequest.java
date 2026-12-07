@@ -116,11 +116,12 @@ public class SqlCreateRequest implements SqlRequest, BatchSqlRequest {
             updateStatement();
             final int result = preparedStatement.executeUpdate();
             if (generatedKeyAccessor != null) {
-                ResultSet generatedKeys = preparedStatement.getGeneratedKeys();
-                if (generatedKeys.next()) {
-                    generatedKeyAccessor.setResult(generatedKeys, sqlService);
-                } else {
-                    generatedKeyAccessor.reset();
+                try (ResultSet generatedKeys = preparedStatement.getGeneratedKeys()) {
+                    if (generatedKeys.next()) {
+                        generatedKeyAccessor.setResult(generatedKeys, sqlService);
+                    } else {
+                        generatedKeyAccessor.reset();
+                    }
                 }
             }
             sqlService.getListener().onStatement(sqlRequest, System.nanoTime() - start, result, null);

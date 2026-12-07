@@ -10,19 +10,19 @@ import java.sql.SQLException;
 
 public class LongGeneratedKeyAccessor implements GeneratedKeyAccessor, LongAccessor {
     private final LongField field;
-    private ResultSet resultSet;
-    protected Boolean hasGeneratedKey;
-    private int index;
+    private boolean hasGeneratedKey;
+    private Long generatedKey;
 
     public LongGeneratedKeyAccessor(LongField field) {
         this.field = field;
     }
 
     public void setResult(ResultSet resultSet, SqlService sqlService) {
-        hasGeneratedKey = true;
-        this.resultSet = resultSet;
+        reset();
         try {
-            index = resultSet.findColumn(sqlService.getColumnName(field, true));
+            int index = resultSet.findColumn(sqlService.getColumnName(field, false));
+            generatedKey = resultSet.getLong(index);
+            hasGeneratedKey = true;
         } catch (SQLException e) {
             throw new SqlException(e);
         }
@@ -30,6 +30,7 @@ public class LongGeneratedKeyAccessor implements GeneratedKeyAccessor, LongAcces
 
     public void reset() {
         hasGeneratedKey = false;
+        generatedKey = null;
     }
 
     public Long getLong() {
@@ -38,11 +39,7 @@ public class LongGeneratedKeyAccessor implements GeneratedKeyAccessor, LongAcces
 
     public long getValue(long valueIfNull) {
         if (hasGeneratedKey) {
-            try {
-                return resultSet.getLong(index);
-            } catch (SQLException e) {
-                throw new SqlException(e);
-            }
+            return generatedKey;
         } else {
             throw new SqlException("No generated key for request : ");
         }

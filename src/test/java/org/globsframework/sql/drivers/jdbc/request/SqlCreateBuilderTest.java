@@ -1,7 +1,12 @@
 package org.globsframework.sql.drivers.jdbc.request;
 
 import org.globsframework.core.metamodel.GlobType;
+import org.globsframework.core.metamodel.GlobTypeBuilder;
+import org.globsframework.core.metamodel.GlobTypeBuilderFactory;
+import org.globsframework.core.metamodel.annotations.AutoIncrement;
+import org.globsframework.core.metamodel.annotations.KeyField;
 import org.globsframework.core.metamodel.fields.Field;
+import org.globsframework.core.metamodel.fields.IntegerField;
 import org.globsframework.core.metamodel.fields.LongField;
 import org.globsframework.core.metamodel.fields.StringField;
 import org.globsframework.core.metamodel.type.DataType;
@@ -9,15 +14,18 @@ import org.globsframework.core.model.Glob;
 import org.globsframework.core.model.KeyBuilder;
 import org.globsframework.core.streams.accessors.IntegerAccessor;
 import org.globsframework.core.streams.accessors.utils.*;
-import org.globsframework.json.GSonUtils;
 import org.globsframework.sql.BatchSqlRequest;
 import org.globsframework.sql.CreateBuilder;
+import org.globsframework.sql.SqlConnection;
+import org.globsframework.sql.SqlRequest;
 import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.drivers.jdbc.DbServicesTestCase;
+import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
+import org.globsframework.sql.drivers.postgresql.ToPostgreCaseNamingMapping;
+import org.globsframework.sql.exceptions.SqlException;
 import org.globsframework.sql.model.DummyObject;
 import org.globsframework.sql.model.DummyObjectWithGlob;
 import org.junit.Assert;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import java.time.LocalDateTime;
@@ -62,19 +70,54 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
         Assert.assertArrayEquals(new String[]{"hello", "world"}, glob.get(DummyObject.ALIAS));
     }
 
-    @Ignore
     @Test
     public void checkAutoIncrementIsRetrieved() {
-        sqlConnection.createTable(DummyObject.TYPE);
-        CreateBuilder createBuilder = sqlConnection.getCreateBuilder(DummyObject.TYPE);
-        IntegerAccessor keyGeneratedAccessor = createBuilder.getKeyGeneratedAccessor(DummyObject.ID);
-        createBuilder
-                .set(DummyObject.NAME, "val1")
-                .getRequest()
-                .apply();
+        JdbcSqlService generatedKeySqlService = new JdbcSqlService("jdbc:hsqldb:mem:generated-key-accessor",
+                "sa", "", new ToPostgreCaseNamingMapping());
+        try {
+            try (SqlConnection generatedKeyConnection = generatedKeySqlService.getDb()) {
+                generatedKeyConnection.createTable(GeneratedKeyObject.TYPE);
+                CreateBuilder createBuilder = generatedKeyConnection.getCreateBuilder(GeneratedKeyObject.TYPE);
+                IntegerAccessor keyGeneratedAccessor = createBuilder.getKeyGeneratedAccessor(GeneratedKeyObject.ID);
+                Assert.assertThrows(SqlException.class, () -> keyGeneratedAccessor.getInteger());
+                ValueStringAccessor nameAccessor = new ValueStringAccessor("val1");
+                createBuilder.set(GeneratedKeyObject.NAME, nameAccessor);
 
-        Integer valId1 = keyGeneratedAccessor.getInteger();
-        Assert.assertNotNull(valId1);
+                Integer valId2;
+                try (SqlRequest request = createBuilder.getRequest()) {
+                    request.apply();
+                    Integer valId1 = keyGeneratedAccessor.getInteger();
+                    Assert.assertNotNull(valId1);
+                    checkDb(KeyBuilder.newKey(GeneratedKeyObject.TYPE, valId1), GeneratedKeyObject.NAME,
+                            "val1", generatedKeyConnection);
+
+                    nameAccessor.setValue("val2");
+                    request.apply();
+                    valId2 = keyGeneratedAccessor.getInteger();
+                    Assert.assertNotNull(valId2);
+                    Assert.assertNotEquals(valId1, valId2);
+                    checkDb(KeyBuilder.newKey(GeneratedKeyObject.TYPE, valId2), GeneratedKeyObject.NAME,
+                            "val2", generatedKeyConnection);
+                }
+                Assert.assertEquals(valId2, keyGeneratedAccessor.getInteger());
+                generatedKeyConnection.commit();
+            }
+        } finally {
+            generatedKeySqlService.close();
+        }
+    }
+
+    private static class GeneratedKeyObject {
+        private static final GlobType TYPE;
+        private static final IntegerField ID;
+        private static final StringField NAME;
+
+        static {
+            GlobTypeBuilder typeBuilder = GlobTypeBuilderFactory.create("generatedKeyObject");
+            ID = typeBuilder.declareIntegerField("generatedId", KeyField.ZERO, AutoIncrement.INSTANCE);
+            NAME = typeBuilder.declareStringField("name");
+            TYPE = typeBuilder.build();
+        }
     }
 
     public void setUp() throws Exception {
@@ -141,7 +184,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
                 .set(DummyObject.NAME, hello)
                 .set(DummyObject.CREATED_AT, 4324L)
                 .getBulkRequest();
-        for (int i = 0; i < 100; i++){
+        for (int i = 0; i < 100; i++) {
             accessor.setValue(i);
             bulkRequest.addBatch();
             if (i % 10 == 0) {
@@ -163,7 +206,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
                 .update(DummyObject.NAME, nameAccessor)
                 .getBulkRequest();
 
-        for (int i = 0; i <100; i++) {
+        for (int i = 0; i < 100; i++) {
             idAccessor.setValue(i);
             nameAccessor.setValue("Hello " + i);
             bulkUpdate.addBatch();
