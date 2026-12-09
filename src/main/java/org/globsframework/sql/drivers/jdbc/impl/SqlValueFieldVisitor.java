@@ -62,12 +62,22 @@ public class SqlValueFieldVisitor extends FieldVisitor.AbstractWithErrorVisitor 
         this.index = index;
     }
 
+    /**
+     * An {@code IsDate} integer or long holds a day count since 1970-01-01. The java.sql.Date is built
+     * at local midnight, as {@code DateIntegerSqlAccessor}/{@code DateLongSqlAccessor} read it back from
+     * the local year/month/day: {@code new Date(days * 86_400_000)} was UTC midnight, the previous day
+     * once read in a zone west of UTC.
+     */
+    private static Date epochDayToSqlDate(long epochDay) {
+        return Date.valueOf(LocalDate.ofEpochDay(epochDay));
+    }
+
     public void visitInteger(IntegerField field) throws Exception {
         if (field.hasAnnotation(IsDate.KEY)) {
             if (value == null) {
                 preparedStatement.setNull(index, Types.DATE);
             } else {
-                preparedStatement.setDate(index, new Date(((Integer) value) * 24L * 3600L * 1000L));
+                preparedStatement.setDate(index, epochDayToSqlDate((Integer) value));
             }
         } else {
             if (value == null) {
@@ -99,7 +109,7 @@ public class SqlValueFieldVisitor extends FieldVisitor.AbstractWithErrorVisitor 
             if (value == null) {
                 preparedStatement.setNull(index, Types.DATE);
             } else {
-                preparedStatement.setDate(index, new Date(((Integer) value) * 24L * 3600L * 1000L));
+                preparedStatement.setDate(index, epochDayToSqlDate((Long) value));
             }
         } else if (field.hasAnnotation(IsDateTime.KEY)) {
             if (value == null) {
