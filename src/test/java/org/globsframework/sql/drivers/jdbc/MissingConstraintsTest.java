@@ -39,9 +39,9 @@ public class MissingConstraintsTest extends DbServicesTestCase {
         populateFive();
 
         assertEquals(List.of(1, 2, 3, 4, 5),
-                idsMatching(Constraints.not(Constraints.not(Constraints.greater(DummyObject.ID, 0)))));
+                idsMatching(Constraints.not(Constraints.not(Constraints.greaterOrEqual(DummyObject.ID, 0)))));
         assertEquals(List.of(),
-                idsMatching(Constraints.not(Constraints.greater(DummyObject.ID, 0))));
+                idsMatching(Constraints.not(Constraints.greaterOrEqual(DummyObject.ID, 0))));
     }
 
     @Test
@@ -110,7 +110,7 @@ public class MissingConstraintsTest extends DbServicesTestCase {
         // the value inside the subquery binds before the one in the enclosing WHERE
         qb.where(Constraints.exists(other, Constraints.and(
                 Constraints.equal(root.column(DummyObject.LINK2_ID), other.column(DummyObject2.ID)),
-                Constraints.equalsObject(other.column(DummyObject2.LABEL), "deux"))));
+                Constraints.equal(other.column(DummyObject2.LABEL), "deux"))));
         qb.where(Constraints.equal(DummyObject.NAME, "second"));
         qb.selectAll();
 
@@ -125,7 +125,7 @@ public class MissingConstraintsTest extends DbServicesTestCase {
         qb.rootTable();
         TableRef other = qb.table(DummyObject2.TYPE);
         qb.where(Constraints.in(DummyObject.LINK2_ID, other.column(DummyObject2.ID),
-                Constraints.equalsObject(other.column(DummyObject2.LABEL), "un")));
+                Constraints.equal(other.column(DummyObject2.LABEL), "un")));
         qb.selectAll().orderAsc(DummyObject.ID);
 
         assertEquals(List.of(1), ids(qb.getQuery().executeAsGlobs()));

@@ -168,7 +168,7 @@ public class JoinTest extends DbServicesTestCase {
         TableRef other = qb.table(DummyObject2.TYPE);
         qb.innerJoin(other, Constraints.and(
                 Constraints.equal(root.column(DummyObject.LINK2_ID), other.column(DummyObject2.ID)),
-                Constraints.equalsObject(other.column(DummyObject2.LABEL), "deux")));
+                Constraints.equal(other.column(DummyObject2.LABEL), "deux")));
         Accessor name = qb.retrieveUnTyped(root.column(DummyObject.NAME));
         Accessor label = qb.retrieveUnTyped(other.column(DummyObject2.LABEL));
 

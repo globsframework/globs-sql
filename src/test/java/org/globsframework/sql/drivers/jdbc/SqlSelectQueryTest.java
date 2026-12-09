@@ -158,7 +158,7 @@ public class SqlSelectQueryTest extends DbServicesTestCase {
                 XmlGlobStreamReader.parse(
                         "<dummyObject2 id='2' label='world'/>", directory.get(GlobModel.class)));
 
-        Glob glob = execute(Constraints.fieldEqual(DummyObject.NAME, DummyObject2.LABEL));
+        Glob glob = execute(Constraints.equal(DummyObject.NAME, DummyObject2.LABEL));
         assertEquals(glob.get(DummyObject.ID).intValue(), 3);
     }
 
@@ -169,18 +169,18 @@ public class SqlSelectQueryTest extends DbServicesTestCase {
                         "<dummyObject id='1' name='hello' value='1.1' present='true' />" +
                                 "<dummyObject id='2' name='world' value='2.2' present='false' />", directory.get(GlobModel.class)));
 
-        assertEquals(1, execute(Constraints.lessUncheck(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
-        assertEquals(1, execute(Constraints.lessUncheck(DummyObject.VALUE, 1.1)).get(DummyObject.ID).intValue());
-        assertEquals(1, execute(Constraints.strictlyLessUnchecked(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
-        assertEquals(2, execute(Constraints.greaterUnchecked(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
-        assertEquals(2, execute(Constraints.greaterUnchecked(DummyObject.VALUE, 2.2)).get(DummyObject.ID).intValue());
-        assertEquals(2, execute(Constraints.strictlyGreater(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
-        checkEmpty(Constraints.strictlyGreater(DummyObject.VALUE, 2.2));
-        checkEmpty(Constraints.strictlyLessUnchecked(DummyObject.VALUE, 1.1));
-        checkEmpty(Constraints.strictlyGreater(DummyObject.VALUE, 3.2));
-        checkEmpty(Constraints.strictlyLessUnchecked(DummyObject.VALUE, 0.1));
-        checkEmpty(Constraints.greaterUnchecked(DummyObject.VALUE, 3.2));
-        checkEmpty(Constraints.lessUncheck(DummyObject.VALUE, 0.1));
+        assertEquals(1, execute(Constraints.lessOrEqual(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
+        assertEquals(1, execute(Constraints.lessOrEqual(DummyObject.VALUE, 1.1)).get(DummyObject.ID).intValue());
+        assertEquals(1, execute(Constraints.lessThan(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
+        assertEquals(2, execute(Constraints.greaterOrEqual(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
+        assertEquals(2, execute(Constraints.greaterOrEqual(DummyObject.VALUE, 2.2)).get(DummyObject.ID).intValue());
+        assertEquals(2, execute(Constraints.greaterThan(DummyObject.VALUE, 1.2)).get(DummyObject.ID).intValue());
+        checkEmpty(Constraints.greaterThan(DummyObject.VALUE, 2.2));
+        checkEmpty(Constraints.lessThan(DummyObject.VALUE, 1.1));
+        checkEmpty(Constraints.greaterThan(DummyObject.VALUE, 3.2));
+        checkEmpty(Constraints.lessThan(DummyObject.VALUE, 0.1));
+        checkEmpty(Constraints.greaterOrEqual(DummyObject.VALUE, 3.2));
+        checkEmpty(Constraints.lessOrEqual(DummyObject.VALUE, 0.1));
     }
 
     @Test
@@ -200,7 +200,7 @@ public class SqlSelectQueryTest extends DbServicesTestCase {
 
         Ref<IntegerAccessor> ref = new Ref<IntegerAccessor>();
         SelectQuery query = sqlConnection.getQueryBuilder(DummyObject.TYPE,
-                        Constraints.fieldEqual(DummyObject.NAME, DummyObject2.LABEL))
+                        Constraints.equal(DummyObject.NAME, DummyObject2.LABEL))
                 .select(DummyObject.ID, ref).getQuery();
         final GlobStream firstGlobStream = query.execute();
         final IntegerAccessor firstAccessor = ref.get();
@@ -662,7 +662,7 @@ public class SqlSelectQueryTest extends DbServicesTestCase {
                 XmlGlobStreamReader.parse(
                         "<dummyObject2 id='2' label='world'/>", directory.get(GlobModel.class)));
 
-        Constraint constraint = Constraints.fieldEqual(DummyObject.NAME, DummyObject2.LABEL);
+        Constraint constraint = Constraints.equal(DummyObject.NAME, DummyObject2.LABEL);
         FieldValues fieldValues;
         try (SelectQuery query = sqlConnection.getQueryBuilder(DummyObject.TYPE, constraint)
                 .select(DummyObject.ID)

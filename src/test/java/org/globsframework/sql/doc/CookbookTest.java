@@ -8,6 +8,8 @@ import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.streams.GlobStream;
 import org.globsframework.core.streams.accessors.Accessor;
+import org.globsframework.core.utils.exceptions.ItemNotFound;
+import org.globsframework.core.utils.exceptions.TooManyItems;
 import org.globsframework.sql.SelectBuilder;
 import org.globsframework.sql.SelectQuery;
 import org.globsframework.sql.SqlConnection;
@@ -15,6 +17,7 @@ import org.globsframework.sql.SqlService;
 import org.globsframework.sql.TableRef;
 import org.globsframework.sql.annotations.DbFieldName;
 import org.globsframework.sql.annotations.DbTableName;
+import org.globsframework.sql.constraints.Constraint;
 import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
 import org.globsframework.sql.exceptions.SqlException;
@@ -23,8 +26,14 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import static org.junit.Assert.*;
@@ -40,12 +49,16 @@ public class CookbookTest {
         public static final IntegerField ID;
         public static final StringField NAME;
         public static final StringField CITY;
+        public static final DateTimeField SINCE;
+        public static final DateField BIRTH;
 
         static {
             GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Customer");
             ID = builder.declareIntegerField("id", KeyField.ZERO);
             NAME = builder.declareStringField("name");
             CITY = builder.declareStringField("city");
+            SINCE = builder.declareDateTimeField("since");
+            BIRTH = builder.declareDateField("birth");
             TYPE = builder.build();
         }
     }
@@ -88,6 +101,37 @@ public class CookbookTest {
             TITLE = builder.declareStringField("title", DbFieldName.create("DOC_TITLE"));
             WORDS = builder.declareStringArrayField("words");
             TAGS = builder.declareGlobArrayField("tags", () -> Tag.TYPE);
+            TYPE = builder.build();
+        }
+    }
+
+    /** Version 1 of the supplier table, before COUNTRY. */
+    public static class SupplierV1 {
+        public static final GlobType TYPE;
+        public static final StringField CODE;
+        public static final StringField LABEL;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Supplier");
+            builder.addAnnotation(DbTableName.create("T_SUPPLIER"));
+            CODE = builder.declareStringField("code", KeyField.ZERO, DbFieldName.create("SUP_CODE"));
+            LABEL = builder.declareStringField("label", DbFieldName.create("SUP_LABEL"));
+            TYPE = builder.build();
+        }
+    }
+
+    public static class Supplier {
+        public static final GlobType TYPE;
+        public static final StringField CODE;
+        public static final StringField LABEL;
+        public static final StringField COUNTRY;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Supplier");
+            builder.addAnnotation(DbTableName.create("T_SUPPLIER"));
+            CODE = builder.declareStringField("code", KeyField.ZERO, DbFieldName.create("SUP_CODE"));
+            LABEL = builder.declareStringField("label", DbFieldName.create("SUP_LABEL"));
+            COUNTRY = builder.declareStringField("country");
             TYPE = builder.build();
         }
     }
@@ -200,13 +244,113 @@ public class CookbookTest {
     }
 
     @Test
+    public void existingTableAndEvolution() {
+        sql.runInTransaction(db -> {
+            db.createTable(SupplierV1.TYPE);
+            db.populate(List.of(SupplierV1.TYPE.instantiate().set(SupplierV1.CODE, "S1").set(SupplierV1.LABEL, "Acme")));
+        });
+        assertEquals("T_SUPPLIER", sql.getTableName(Supplier.TYPE, false));
+        assertEquals("SUP_LABEL", sql.getColumnName(Supplier.LABEL, false));
+        for (int startup = 0; startup < 2; startup++) {          // harmless at every startup
+            sql.runInTransaction(db -> {
+                db.createTable(Supplier.TYPE);
+                db.addColumn(Supplier.COUNTRY);
+            });
+        }
+        Glob old = sql.read(db -> db.getQueryBuilder(Supplier.TYPE, Constraints.equal(Supplier.CODE, "S1"))
+                .selectAll().getQuery().executeUnique());
+        assertEquals("Acme", old.get(Supplier.LABEL));
+        assertTrue(old.isSet(Supplier.COUNTRY));
+        assertNull(old.get(Supplier.COUNTRY));
+        sql.runInTransaction(db -> db.populate(List.of(Supplier.TYPE.instantiate()
+                .set(Supplier.CODE, "S2").set(Supplier.LABEL, "Bolt").set(Supplier.COUNTRY, "FR"))));
+        assertEquals(List.of("Bolt"), sql.read(db -> db.getQueryBuilder(Supplier.TYPE, Constraints.equal(Supplier.COUNTRY, "FR"))
+                .select(Supplier.LABEL).getQuery().executeAsGlobs()).stream().map(g -> g.get(Supplier.LABEL)).toList());
+    }
+
+    @Test
+    public void constraintKinds() {
+        ZonedDateTime t0 = ZonedDateTime.of(2024, 1, 1, 0, 0, 0, 0, ZoneId.of("UTC"));
+        sql.runInTransaction(db -> {
+            db.emptyTable(Customer.TYPE);
+            db.populate(List.of(
+                    customer(1, "Zoe", "Paris").duplicate().set(Customer.SINCE, t0).set(Customer.BIRTH, LocalDate.of(2000, 1, 1)),
+                    customer(2, "Adam", "Lyon").duplicate().set(Customer.SINCE, t0.plusDays(1)).set(Customer.BIRTH, LocalDate.of(2000, 12, 31)),
+                    customer(3, "Bea", null).duplicate().set(Customer.SINCE, t0.plusDays(2)).set(Customer.BIRTH, LocalDate.of(2001, 1, 1))));
+        });
+        assertEquals(List.of(1, 2), ids(Constraints.lessOrEqual(Customer.ID, 2)));
+        assertEquals(List.of(1), ids(Constraints.lessThan(Customer.ID, 2)));
+        assertEquals(List.of(2, 3), ids(Constraints.greaterOrEqual(Customer.ID, 2)));
+        assertEquals(List.of(1, 2), ids(Constraints.lessOrEqual(Customer.SINCE, t0.plusDays(1))));
+        assertEquals(List.of(1), ids(Constraints.lessThan(Customer.SINCE, t0.plusDays(1))));
+        assertEquals(List.of(2, 3), ids(Constraints.greaterOrEqual(Customer.SINCE, t0.plusDays(1))));
+        assertEquals(List.of(3), ids(Constraints.greaterThan(Customer.SINCE, t0.plusDays(1))));
+        assertEquals(List.of(1, 2), ids(Constraints.between(Customer.BIRTH, LocalDate.of(2000, 1, 1), LocalDate.of(2000, 12, 31))));
+        assertEquals(List.of(2), ids(Constraints.equal(Customer.BIRTH, LocalDate.of(2000, 12, 31))));
+        assertEquals(List.of(1, 3), ids(Constraints.in(Customer.ID, new HashSet<>(List.of(1, 3, 99)))));
+        assertEquals(List.of(1, 3), ids(Constraints.in(Customer.ID, Set.of(1, 3))));
+        assertEquals(List.of(3), ids(Constraints.isNull(Customer.CITY)));
+        assertEquals(List.of(1, 2), ids(Constraints.isNotNull(Customer.CITY)));
+        assertEquals(List.of(2), ids(Constraints.containsIgnoreCase(Customer.NAME, "DA")));
+    }
+
+    private List<Integer> ids(Constraint constraint) {
+        return sql.read(db -> db.getQueryBuilder(Customer.TYPE, constraint).select(Customer.ID).orderAsc(Customer.ID)
+                .getQuery().executeAsGlobs()).stream().map(g -> g.get(Customer.ID)).toList();
+    }
+
+    @Test
+    public void oneRowOrOneColumn() {
+        Glob one = sql.read(db -> db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 1))
+                .selectAll().getQuery().executeUnique());
+        assertEquals("Zoe", one.get(Customer.NAME));
+        try {
+            sql.read(db -> db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 9))
+                    .selectAll().getQuery().executeUnique());
+            fail("no row must throw");
+        } catch (ItemNotFound expected) {
+        }
+        try {
+            sql.read(db -> db.getQueryBuilder(Customer.TYPE).selectAll().getQuery().executeUnique());
+            fail("several rows must throw");
+        } catch (TooManyItems expected) {
+        }
+        Optional<Glob> maybe = sql.read(db -> db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 9))
+                .selectAll().getQuery().executeOne());
+        assertTrue(maybe.isEmpty());
+        List<String> names = sql.read(db -> db.getQueryBuilder(Customer.TYPE)
+                .select(Customer.NAME).orderAsc(Customer.NAME)
+                .getQuery().executeAsGlobs().stream()
+                .map(g -> g.get(Customer.NAME)).toList());
+        assertEquals(List.of("Adam", "Zoe"), names);
+    }
+
+    @Test
+    public void applyCountsAndRollback() {
+        sql.runInTransaction(db -> db.populate(List.of(customer(3, "Bea", "Paris"))));
+        int deleted = sql.inTransaction(db -> db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.CITY, "Paris")).apply());
+        assertEquals(2, deleted);
+        try {
+            sql.runInTransaction(db -> {
+                db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
+                        .update(Customer.CITY, "Nice").getRequest().apply();
+                throw new IllegalStateException("refused");
+            });
+            fail();
+        } catch (IllegalStateException expected) {
+        }
+        assertEquals("Lyon", sql.read(db -> db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
+                .selectAll().getQuery().executeUnique()).get(Customer.CITY));
+    }
+
+    @Test
     public void join() {
         List<String> lines = sql.read(db -> {
             SelectBuilder qb = db.getQueryBuilder(Purchase.TYPE);
             TableRef purchase = qb.rootTable();
             TableRef customer = qb.table(Customer.TYPE);
             qb.innerJoin(customer, Constraints.equal(purchase.column(Purchase.CUSTOMER_ID), customer.column(Customer.ID)));
-            qb.where(Constraints.equalsObject(customer.column(Customer.CITY), "Paris"));
+            qb.where(Constraints.equal(customer.column(Customer.CITY), "Paris"));
             Accessor name = qb.retrieveUnTyped(customer.column(Customer.NAME));
             Accessor id = qb.retrieveUnTyped(purchase.column(Purchase.ID));
             qb.orderAsc(Purchase.ID);

@@ -152,7 +152,10 @@ query that created it.
 ### Constraints
 
 `Constraints` is a factory of immutable `Constraint` trees (`constraints/impl/`), overloaded per field type
-purely so IDE completion offers the right value type. Rendering to SQL and binding values are two separate
+so the compiler checks the value type. The untyped `(Field, Object)` overloads are deliberately named
+`…Unchecked` (`equalUnchecked`, `lessThanUnchecked`, `betweenUnchecked`…): under the plain name they would
+catch every mistyped call (`equal(longField, 5)` binds an Integer). Keep every operator's typed set the same
+when adding one. `ValueOperand` checks the value with `Field.checkValue` at construction. Rendering to SQL and binding values are two separate
 visitors: `WhereClauseConstraintVisitor` writes the `WHERE` text, `ValueConstraintVisitor` pushes values into
 the `PreparedStatement`. `JSonConstraintTypeAdapter` serializes the tree to/from JSON so constraints can
 cross a network boundary (a `FieldResolver` maps `{type, name}` back to `Field`s).

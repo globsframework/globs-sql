@@ -391,10 +391,14 @@ export a large table from `inTransaction`, not from `read`.
 
 ## Constraints
 
-`Constraints` is a factory of immutable trees — `equal` / `notEqual`, `less` / `greater` and their
-`strictly*` and `*Unchecked` variants, `in` / `notIn`, `isNull` / `isNotNull`, `contains`, `startWith`,
-`regularExpressionCaseSensitive`, `and` / `or`, and the field-to-field `fieldEqual` — each overloaded per
-field type so completion offers the right value type.
+`Constraints` is a factory of immutable trees — `equal` / `notEqual`, `lessThan` (`<`) / `lessOrEqual`
+(`<=`), `greaterThan` (`>`) / `greaterOrEqual` (`>=`), `between`, `in` / `notIn`, `isNull` /
+`isNotNull`, `contains`, `startWith`, `regularExpressionCaseSensitive`, `and` / `or`. The comparison
+names are the SQL operators they render; each operator is overloaded per operand shape — typed value
+(Integer, Long, Double, String, `LocalDate`, `ZonedDateTime`), second `Field` (field-to-field),
+`Accessor`. The untyped `(Field, Object)` form has its own name, `equalUnchecked`, `lessThanUnchecked`…,
+so that a mistyped value is a compile error on the typed overloads instead of a silent fallback; its
+value is checked against the field's value class when the constraint is built.
 
 `not(...)` negates a whole subtree — the per-operator negations (`notEqual`, `notIn`, `notContains`) could
 not do that, so an `and`/`or` had to be pushed through De Morgan by hand. `between(field, min, max)` is a
@@ -413,7 +417,7 @@ qb.where(Constraints.exists(lines, Constraints.equal(lines.column(OrderLine.orde
                                                     orders.column(Order.id))));
 // or: orderId IN (SELECT id FROM order_line WHERE ...)
 qb.where(Constraints.in(Order.id, lines.column(OrderLine.orderId),
-                        Constraints.equalsObject(lines.column(OrderLine.status), "open")));
+                        Constraints.equal(lines.column(OrderLine.status), "open")));
 ```
 
 `where(...)` adds a condition to a query already opened, ANDed with the one it was built with — the way to

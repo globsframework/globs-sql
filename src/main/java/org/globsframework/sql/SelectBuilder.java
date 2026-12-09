@@ -23,7 +23,7 @@ import java.time.Duration;
  * TableRef purchase = qb.rootTable();
  * TableRef customer = qb.table(Customer.TYPE);
  * qb.innerJoin(customer, Constraints.equal(purchase.column(Purchase.CUSTOMER_ID), customer.column(Customer.ID)));
- * qb.where(Constraints.equalsObject(customer.column(Customer.CITY), "Paris"));
+ * qb.where(Constraints.equal(customer.column(Customer.CITY), "Paris"));
  * Accessor name = qb.retrieveUnTyped(customer.column(Customer.NAME));
  * Accessor id = qb.retrieveUnTyped(purchase.column(Purchase.ID));
  * qb.orderAsc(Purchase.ID);

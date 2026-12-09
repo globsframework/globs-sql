@@ -11,11 +11,14 @@ import org.globsframework.sql.SelectQuery;
 import org.globsframework.sql.SqlConnection;
 import org.globsframework.sql.SqlService;
 import org.globsframework.sql.TableRef;
+import org.globsframework.sql.annotations.DbFieldName;           // table / column names: globs-sql, not core
+import org.globsframework.sql.annotations.DbTableName;
 import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
 import org.globsframework.sql.exceptions.UniqueConstraintViolation;
 import org.globsframework.core.streams.GlobStream;               // core: row-by-row reading
 import org.globsframework.core.streams.accessors.Accessor;
+import org.globsframework.core.utils.exceptions.ItemNotFound;    // core: executeUnique() found no row
 ```
 
 ## Connect and run in a transaction
@@ -46,13 +49,36 @@ db.getCreateBuilder(Customer.TYPE)   // one row, field by field
 
 Inserting an existing key throws `UniqueConstraintViolation`.
 
-- Names: the table is named after the type and the columns after the fields; override them with the
-  `DbTableName.create("…")` annotation on the type and `DbFieldName.create("…")` on a field
-  (`org.globsframework.sql.annotations`).
 - `GlobField`, `GlobArrayField`, unions and array fields have no SQL equivalent: they are stored as JSON
   text in a string column and read back as Globs/arrays.
 - Upsert: `db.getCreateBuilder(TYPE).set(…).onConflictUpdate().getRequest().apply()` updates the other
   columns when the key exists; `onConflictDoNothing()` keeps the existing row.
+
+## Map onto an existing table
+
+The table is named after the type and the columns after the fields. When an existing table has other
+names, annotate the type and the fields (`org.globsframework.sql.annotations`); the Java fields keep their
+own names, and queries, constraints and builders keep using them:
+
+```java
+GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Supplier");
+builder.addAnnotation(DbTableName.create("T_SUPPLIER"));
+CODE = builder.declareStringField("code", KeyField.ZERO, DbFieldName.create("SUP_CODE"));
+LABEL = builder.declareStringField("label", DbFieldName.create("SUP_LABEL"));
+TYPE = builder.build();
+```
+
+## Evolve a table
+
+`createTable` does nothing when the table exists, so it never adds a field declared later. `addColumn`
+adds those of its fields that have no column yet and skips the others: run both at every startup.
+
+```java
+sql.runInTransaction(db -> {
+    db.createTable(Supplier.TYPE);           // first start: the whole table
+    db.addColumn(Supplier.COUNTRY);          // later versions: the new columns, existing rows get null
+});
+```
 
 ## Query
 
@@ -79,13 +105,48 @@ try (SelectQuery query = db.getQueryBuilder(Customer.TYPE).selectAll().getNotAut
 
 ## Constraints
 
-`Constraints.equal`, `notEqual`, `less`, `greater`, `strictlyLess`, `strictlyGreater`, `between`,
-`in(field, set)`, `notIn`, `isNull`, `isNotNull`, `contains`, `startWith`, `endWith` (and `…IgnoreCase`,
-`not…`), `and(…)`, `or(…)`, `not(…)`. There is no `like`.
+`Constraints.equal`, `notEqual`, `lessThan` (`<`), `lessOrEqual` (`<=`), `greaterThan` (`>`),
+`greaterOrEqual` (`>=`), `between`, `in(field, set)`, `notIn`, `isNull`, `isNotNull`, `contains`,
+`startWith`, `endWith` (and `…IgnoreCase`, `not…`), `and(…)`, `or(…)`, `not(…)`. There is no `like`.
+The comparison names are the SQL operators they render. Every operator takes a typed value, a second
+`Field` (field-to-field) or an `Accessor`.
 
 ```java
 Constraints.and(Constraints.equal(Customer.CITY, "Paris"), Constraints.startWith(Customer.NAME, "Z"))
 ```
+
+- `between(field, min, max)` includes both bounds.
+- Every comparison has a typed overload for Integer, Long, Double, String, `LocalDate` (`DateField`)
+  and `ZonedDateTime` (`DateTimeField`); `equal` / `notEqual` also for Boolean. Pass the boxed type of
+  the field: `equal(longField, 5)` does not compile, write `5L`.
+- Generic code holding a `Field` and an `Object` uses the `…Unchecked` form: `equalUnchecked`,
+  `notEqualUnchecked`, `lessThanUnchecked`, `lessOrEqualUnchecked`, `greaterThanUnchecked`,
+  `greaterOrEqualUnchecked`, `betweenUnchecked`. The value must still be of the field's value class
+  (`Long` for a `LongField`), or the call throws `IllegalArgumentException` right away.
+- `in` / `notIn` take a `Set`: `Constraints.in(Customer.ID, new HashSet<>(ids))`. Check for an empty
+  collection before building the query.
+- `isNull(field)` tests SQL `NULL`; `containsIgnoreCase(field, "ab")` matches anywhere, ignoring case.
+
+```java
+Constraints.lessOrEqual(Customer.SINCE, ZonedDateTime.now())          // SINCE <= now
+Constraints.between(Customer.BIRTH, LocalDate.of(2000, 1, 1), LocalDate.of(2000, 12, 31))
+Constraints.in(Customer.ID, Set.of(1, 3))
+```
+
+## One row, or one column
+
+```java
+Glob one = db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 1))
+        .selectAll().getQuery().executeUnique();      // ItemNotFound when no row, TooManyItems when several
+Optional<Glob> maybe = db.getQueryBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 9))
+        .selectAll().getQuery().executeOne();         // empty when no row
+List<String> names = db.getQueryBuilder(Customer.TYPE)
+        .select(Customer.NAME).orderAsc(Customer.NAME)
+        .getQuery().executeAsGlobs().stream()
+        .map(g -> g.get(Customer.NAME)).toList();
+```
+
+`ItemNotFound` and `TooManyItems` are core's (`org.globsframework.core.utils.exceptions`).
 
 ## Update and delete
 
@@ -96,7 +157,9 @@ db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
 db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).apply();
 ```
 
-A request runs with `apply()`: there is no `run()` or `execute()`.
+A request runs with `apply()`: there is no `run()` or `execute()`. `apply()` returns the number of rows
+created, updated or deleted. To change a value from what is stored (`balance = balance - 10`), read it
+then update it in the **same** `inTransaction`; throwing in the lambda rolls everything back.
 
 ## Joins
 
@@ -107,7 +170,7 @@ SelectBuilder qb = db.getQueryBuilder(Purchase.TYPE);
 TableRef purchase = qb.rootTable();
 TableRef customer = qb.table(Customer.TYPE);
 qb.innerJoin(customer, Constraints.equal(purchase.column(Purchase.CUSTOMER_ID), customer.column(Customer.ID)));
-qb.where(Constraints.equalsObject(customer.column(Customer.CITY), "Paris"));   // a column of the joined table
+qb.where(Constraints.equal(customer.column(Customer.CITY), "Paris"));   // a column of the joined table
 Accessor name = qb.retrieveUnTyped(customer.column(Customer.NAME));
 Accessor id = qb.retrieveUnTyped(purchase.column(Purchase.ID));
 qb.orderAsc(Purchase.ID);

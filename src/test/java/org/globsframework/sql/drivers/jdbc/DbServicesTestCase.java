@@ -91,7 +91,7 @@ public abstract class DbServicesTestCase {
         Constraint constraint = null;
 
         for (Field keyField : globType.getKeyFields()) {
-            constraint = Constraints.and(constraint, Constraints.equalsObject(keyField, key.getValue(keyField)));
+            constraint = Constraints.and(constraint, Constraints.equalUnchecked(keyField, key.getValue(keyField)));
         }
         SelectBuilder queryBuilder = sqlConnection.getQueryBuilder(key.getGlobType(), constraint);
         Accessor accessor = queryBuilder.retrieveUnTyped(field);

@@ -90,7 +90,6 @@ public class PostgresTestCase {
             }
 
             fileInputStream.close();
-            System.out.println("TheozReadFromDb.read " + count + " lines read");
         } catch (Exception e) {
             e.printStackTrace();
         } finally {

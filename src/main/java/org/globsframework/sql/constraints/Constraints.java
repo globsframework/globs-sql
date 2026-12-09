@@ -10,19 +10,27 @@ import org.globsframework.sql.TableRef;
 import org.globsframework.sql.constraints.impl.*;
 
 import java.time.LocalDate;
+import java.time.ZonedDateTime;
 import java.util.Set;
 
 /**
  * Factory of the conditions used by queries, updates and deletes.
  * <ul>
- * <li>comparisons with a value: {@code equal}, {@code notEqual}, {@code less}, {@code greater},
- *     {@code strictlyLess}, {@code strictlyGreater}, {@code between};</li>
+ * <li>comparisons: {@code equal}, {@code notEqual}, {@code lessThan} ({@code <}),
+ *     {@code lessOrEqual} ({@code <=}), {@code greaterThan} ({@code >}),
+ *     {@code greaterOrEqual} ({@code >=}), {@code between}. The method name is the SQL operator
+ *     rendered. Each operator takes a typed value ({@code lessThan(IntegerField, Integer)}), a second
+ *     {@code Field} or an {@code Accessor}. The untyped form, for generic code holding a {@code Field}
+ *     and an {@code Object}, has its own name: {@code equalUnchecked}, {@code lessThanUnchecked},
+ *     {@code betweenUnchecked}... — a distinct name so a typo in the value type is a compile error
+ *     instead of a silent fallback. The value of an unchecked call is still checked against the
+ *     field's value class when the constraint is built ({@link IllegalArgumentException});</li>
  * <li>sets and nulls: {@code in}, {@code notIn}, {@code isNull}, {@code isNotNull};</li>
  * <li>strings: {@code contains}, {@code startWith}, {@code endWith} and their {@code IgnoreCase} and
  *     {@code not} variants, regular expressions (there is no {@code like});</li>
  * <li>combination: {@code and}, {@code or}, {@code not};</li>
  * <li>columns of a joined table: the overloads taking a {@link org.globsframework.sql.ColumnRef}
- *     ({@code equal(left, right)}, {@code equalsObject(column, value)}, ...).</li>
+ *     ({@code equal(left, right)}, {@code equal(column, value)}, ...).</li>
  * </ul>
  * <pre>{@code
  * Constraints.and(Constraints.equal(Customer.CITY, "Paris"), Constraints.startWith(Customer.NAME, "Z"))
@@ -36,7 +44,7 @@ public class Constraints {
         Field[] list = keyAccessor.getGlobType().getKeyFields();
         Constraint constraint = null;
         for (final Field field : list) {
-            constraint = Constraints.and(constraint, Constraints.equalsObject(field,
+            constraint = Constraints.and(constraint, Constraints.equal(field,
                     new KeyElementAccessor(keyAccessor, field)));
         }
         return constraint;
@@ -52,28 +60,36 @@ public class Constraints {
         }
     }
 
-    /**
-     * We use different name to help the IDE giving us the good completion
-     */
+    // ------------------------------------------------------------------------------------------
+    // Comparisons. The method name is the SQL operator rendered: lessThan is '<', lessOrEqual '<=',
+    // greaterThan '>', greaterOrEqual '>='. Every operator takes a typed value, a second Field or an
+    // Accessor. The (Field, Object) form is named xxxUnchecked on purpose: under the same name it
+    // would catch every mistyped value (equal(longField, 5) binds an Integer) and the compiler would
+    // never complain. ValueOperand still checks the value against the field when it is built.
+    // ------------------------------------------------------------------------------------------
 
-    public static Constraint equalsObject(Field field, Object value) {
+    public static Constraint equal(DoubleField field, Double value) {
         return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint equals(DateField field, LocalDate localDate) {
-        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, localDate));
+    public static Constraint equal(DateTimeField field, ZonedDateTime value) {
+        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint equalsObject(Field field, Accessor accessor) {
+    public static Constraint equalUnchecked(Field field, Object value) {
+        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint equal(Field field, Accessor accessor) {
         return new EqualConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
     }
 
-    public static Constraint fieldEqual(Field field1, Field field2) {
+    public static Constraint equal(Field field1, Field field2) {
         return new EqualConstraint(new FieldOperand(field1), new FieldOperand(field2));
     }
 
-    public static Constraint fieldNotEqual(Field field1, Field field2) {
-        return new NotEqualConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    public static Constraint equal(DateField field, LocalDate localDate) {
+        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, localDate));
     }
 
     public static Constraint equal(IntegerField field, Integer value) {
@@ -120,84 +136,188 @@ public class Constraints {
         return new EqualConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
     }
 
-    public static Constraint greaterUnchecked(Field field, Object value) {
-        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint equal(BooleanField field, boolean value) {
+        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint greater(Field field1, Field field2) {
-        return new BiggerThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    public static Constraint notEqual(IntegerField field, Integer value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint greater(IntegerField field, Integer value) {
-        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint notEqual(LongField field, Long value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint greater(LongField field, Long value) {
-        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint notEqual(DoubleField field, Double value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint greaterUnchecked(Field field, Accessor accessor) {
-        return new BiggerThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    public static Constraint notEqual(DateField field, LocalDate value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint lessUncheck(Field field, Object value) {
-        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint notEqual(DateTimeField field, ZonedDateTime value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint lessUnchecked(Field field1, Field field2) {
-        return new LessThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    public static Constraint notEqual(BooleanField field, boolean value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint less(IntegerField field, Integer value) {
-        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint notEqualUnchecked(Field field, Object value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint less(LongField field, Long value) {
-        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    public static Constraint notEqual(Field field1, Field field2) {
+        return new NotEqualConstraint(new FieldOperand(field1), new FieldOperand(field2));
     }
 
-    public static Constraint lessUnchecked(Field field, Accessor accessor) {
-        return new LessThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    public static Constraint notEqual(StringField field, String value) {
+        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint strictlyGreater(Field field, Object value) {
-        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint strictlyGreater(Field field1, Field field2) {
-        return new StrictlyBiggerThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
-    }
-
-    public static Constraint strictlyGreater(IntegerField field, Integer value) {
-        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint strictlyGreater(LongField field, Long value) {
-        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint strictlyBigger(Field field, Accessor accessor) {
-        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
-    }
-
-    public static Constraint strictlyLessUnchecked(Field field, Object value) {
+    public static Constraint lessThan(DoubleField field, Double value) {
         return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
-    public static Constraint strictlyLess(Field field1, Field field2) {
+    public static Constraint lessThan(StringField field, String value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessThan(DateField field, LocalDate value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessThan(DateTimeField field, ZonedDateTime value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessThanUnchecked(Field field, Object value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessThan(Field field1, Field field2) {
         return new StrictlyLesserThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
     }
 
-    public static Constraint strictlyLess(IntegerField field, Integer value) {
-        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint strictlyLess(LongField field, Long value) {
-        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint strictlyLess(Field field, Accessor accessor) {
+    public static Constraint lessThan(Field field, Accessor accessor) {
         return new StrictlyLesserThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    }
+
+    public static Constraint lessThan(IntegerField field, Integer value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessThan(LongField field, Long value) {
+        return new StrictlyLesserThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(DoubleField field, Double value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(StringField field, String value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(DateField field, LocalDate value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(DateTimeField field, ZonedDateTime value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqualUnchecked(Field field, Object value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(Field field1, Field field2) {
+        return new LessThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    }
+
+    public static Constraint lessOrEqual(Field field, Accessor accessor) {
+        return new LessThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    }
+
+    public static Constraint lessOrEqual(IntegerField field, Integer value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint lessOrEqual(LongField field, Long value) {
+        return new LessThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(DoubleField field, Double value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(StringField field, String value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(DateField field, LocalDate value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(DateTimeField field, ZonedDateTime value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThanUnchecked(Field field, Object value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(Field field1, Field field2) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    }
+
+    public static Constraint greaterThan(Field field, Accessor accessor) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    }
+
+    public static Constraint greaterThan(IntegerField field, Integer value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterThan(LongField field, Long value) {
+        return new StrictlyBiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(DoubleField field, Double value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(StringField field, String value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(DateField field, LocalDate value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(DateTimeField field, ZonedDateTime value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqualUnchecked(Field field, Object value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(Field field1, Field field2) {
+        return new BiggerThanConstraint(new FieldOperand(field1), new FieldOperand(field2));
+    }
+
+    public static Constraint greaterOrEqual(Field field, Accessor accessor) {
+        return new BiggerThanConstraint(new FieldOperand(field), new AccessorOperand(field, accessor));
+    }
+
+    public static Constraint greaterOrEqual(IntegerField field, Integer value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
+    }
+
+    public static Constraint greaterOrEqual(LongField field, Long value) {
+        return new BiggerThanConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
     public static Constraint and(Constraint arg1, Constraint arg2) {
@@ -222,14 +342,6 @@ public class Constraints {
 
     public static Constraint in(Field field, Set<?> infos) {
         return new InConstraint(field, infos);
-    }
-
-    public static Constraint notEqual(StringField field, String value) {
-        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
-    public static Constraint notEqualUncheck(Field field, Object value) {
-        return new NotEqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
     }
 
     public static Constraint notIn(Field field, Set<?> infos) {
@@ -316,10 +428,6 @@ public class Constraints {
         return new NullOrNotConstraint(field, false);
     }
 
-    public static Constraint equal(BooleanField field, boolean value) {
-        return new EqualConstraint(new FieldOperand(field), new ValueOperand(field, value));
-    }
-
     // ------------------------------------------------------------------------------------------
     // Columns of a named table occurrence, for a query that joins — and the only way to say which
     // side of a self join a column belongs to. A bare Field keeps working and resolves to the
@@ -334,31 +442,31 @@ public class Constraints {
         return new NotEqualConstraint(new FieldOperand(left), new FieldOperand(right));
     }
 
-    public static Constraint equalsObject(ColumnRef column, Object value) {
+    public static Constraint equal(ColumnRef column, Object value) {
         return new EqualConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
-    public static Constraint equalsObject(ColumnRef column, Accessor accessor) {
+    public static Constraint equal(ColumnRef column, Accessor accessor) {
         return new EqualConstraint(new FieldOperand(column), new AccessorOperand(column.field(), accessor));
     }
 
-    public static Constraint notEqualUncheck(ColumnRef column, Object value) {
+    public static Constraint notEqual(ColumnRef column, Object value) {
         return new NotEqualConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
-    public static Constraint greaterUnchecked(ColumnRef column, Object value) {
+    public static Constraint greaterOrEqual(ColumnRef column, Object value) {
         return new BiggerThanConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
-    public static Constraint lessUncheck(ColumnRef column, Object value) {
+    public static Constraint lessOrEqual(ColumnRef column, Object value) {
         return new LessThanConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
-    public static Constraint strictlyGreater(ColumnRef column, Object value) {
+    public static Constraint greaterThan(ColumnRef column, Object value) {
         return new StrictlyBiggerThanConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
-    public static Constraint strictlyLessUnchecked(ColumnRef column, Object value) {
+    public static Constraint lessThan(ColumnRef column, Object value) {
         return new StrictlyLesserThanConstraint(new FieldOperand(column), new ValueOperand(column.field(), value));
     }
 
@@ -432,7 +540,11 @@ public class Constraints {
         return betweenUnchecked(field, min, max);
     }
 
-    public static Constraint betweenUnchecked(ColumnRef column, Object min, Object max) {
+    public static Constraint between(DateTimeField field, ZonedDateTime min, ZonedDateTime max) {
+        return betweenUnchecked(field, min, max);
+    }
+
+    public static Constraint between(ColumnRef column, Object min, Object max) {
         return new BetweenConstraint(column.field(), column.table(),
                 new ValueOperand(column.field(), min), new ValueOperand(column.field(), max));
     }
@@ -487,7 +599,7 @@ public class Constraints {
         }
 
         public void process(final Field field, Object value) throws Exception {
-            constraint = Constraints.and(constraint, Constraints.equalsObject(field, new Accessor() {
+            constraint = Constraints.and(constraint, Constraints.equal(field, new Accessor() {
                 public Object getObjectValue() {
                     return key.getValue(field);
                 }
