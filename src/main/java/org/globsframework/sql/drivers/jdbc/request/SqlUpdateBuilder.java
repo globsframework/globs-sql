@@ -35,106 +35,106 @@ public class SqlUpdateBuilder implements UpdateBuilder {
 
     public record FieldWithAccessor(Field field, Accessor accessor) {}
 
-    public UpdateBuilder updateUntyped(Field field, final Object value) {
+    public UpdateBuilder setUntyped(Field field, final Object value) {
         field.safeAccept(new FieldVisitor.AbstractWithErrorVisitor() {
             public void visitInteger(IntegerField field) {
-                update(field, (Integer) value);
+                set(field, (Integer) value);
             }
 
             public void visitLong(LongField field) {
-                update(field, (Long) value);
+                set(field, (Long) value);
             }
 
             public void visitDouble(DoubleField field) {
-                update(field, (Double) value);
+                set(field, (Double) value);
             }
 
             public void visitString(StringField field) {
-                update(field, (String) value);
+                set(field, (String) value);
             }
 
             public void visitBoolean(BooleanField field) {
-                update(field, (Boolean) value);
+                set(field, (Boolean) value);
             }
 
             public void visitBytes(BytesField field) {
-                update(field, (byte[]) value);
+                set(field, (byte[]) value);
             }
 
             public void visitGlob(GlobField<?> field) {
-                update(field, (Glob) value);
+                set(field, (Glob) value);
             }
 
             public void visitGlobArray(GlobArrayField<?> field) {
-                update(field, (Glob[]) value);
+                set(field, (Glob[]) value);
             }
 
             public void visitDate(DateField field) throws Exception {
-                update(field, (LocalDate) value);
+                set(field, (LocalDate) value);
             }
 
             public void visitDateTime(DateTimeField field) throws Exception {
-                update(field, (ZonedDateTime) value);
+                set(field, (ZonedDateTime) value);
             }
         });
         return this;
     }
 
-    public UpdateBuilder updateUntyped(Field field, Accessor accessor) {
+    public UpdateBuilder setUntyped(Field field, Accessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(IntegerField field, IntegerAccessor accessor) {
+    public UpdateBuilder set(IntegerField field, IntegerAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(IntegerField field, Integer value) {
-        return update(field, new ValueIntegerAccessor(value));
+    public UpdateBuilder set(IntegerField field, Integer value) {
+        return set(field, new ValueIntegerAccessor(value));
     }
 
-    public UpdateBuilder update(LongField field, LongAccessor accessor) {
+    public UpdateBuilder set(LongField field, LongAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(LongField field, Long value) {
-        return update(field, new ValueLongAccessor(value));
+    public UpdateBuilder set(LongField field, Long value) {
+        return set(field, new ValueLongAccessor(value));
     }
 
-    public UpdateBuilder update(DoubleField field, DoubleAccessor accessor) {
+    public UpdateBuilder set(DoubleField field, DoubleAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(DoubleField field, Double value) {
-        return update(field, new ValueDoubleAccessor(value));
+    public UpdateBuilder set(DoubleField field, Double value) {
+        return set(field, new ValueDoubleAccessor(value));
     }
 
-    public UpdateBuilder update(StringField field, StringAccessor accessor) {
+    public UpdateBuilder set(StringField field, StringAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(StringArrayField field, StringArrayAccessor accessor) {
+    public UpdateBuilder set(StringArrayField field, StringArrayAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(StringField field, String value) {
-        return update(field, new ValueStringAccessor(value));
+    public UpdateBuilder set(StringField field, String value) {
+        return set(field, new ValueStringAccessor(value));
     }
 
-    public UpdateBuilder update(DateTimeField field, ZonedDateTime value) {
-        return update(field, new ValueDateTimeAccessor(value));
+    public UpdateBuilder set(DateTimeField field, ZonedDateTime value) {
+        return set(field, new ValueDateTimeAccessor(value));
     }
 
-    public UpdateBuilder update(DateField field, LocalDate value) {
-        return update(field, new ValueDateAccessor(value));
+    public UpdateBuilder set(DateField field, LocalDate value) {
+        return set(field, new ValueDateAccessor(value));
     }
 
-    public UpdateBuilder update(DateTimeField field, DateTimeAccessor accessor) {
+    public UpdateBuilder set(DateTimeField field, DateTimeAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
@@ -143,59 +143,59 @@ public class SqlUpdateBuilder implements UpdateBuilder {
         values.put(f, new FieldWithAccessor(f, accessor));
     }
 
-    public UpdateBuilder update(DateField field, DateAccessor accessor) {
+    public UpdateBuilder set(DateField field, DateAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(StringArrayField field, String[] value) {
-        return update(field, new ValueStringArrayAccessor(value));
+    public UpdateBuilder set(StringArrayField field, String[] value) {
+        return set(field, new ValueStringArrayAccessor(value));
     }
 
-    public UpdateBuilder update(BooleanField field, BooleanAccessor accessor) {
+    public UpdateBuilder set(BooleanField field, BooleanAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(BooleanField field, Boolean value) {
-        return update(field, new ValueBooleanAccessor(value));
+    public UpdateBuilder set(BooleanField field, Boolean value) {
+        return set(field, new ValueBooleanAccessor(value));
     }
 
-    public UpdateBuilder update(BytesField field, byte[] value) {
-        return update(field, new ValueBytesAccessor(value));
+    public UpdateBuilder set(BytesField field, byte[] value) {
+        return set(field, new ValueBytesAccessor(value));
     }
 
-    public UpdateBuilder update(BytesField field, BytesAccessor accessor) {
+    public UpdateBuilder set(BytesField field, BytesAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(GlobField<?> field, GlobAccessor accessor) {
+    public UpdateBuilder set(GlobField<?> field, GlobAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(GlobArrayField<?> field, GlobsAccessor accessor) {
+    public UpdateBuilder set(GlobArrayField<?> field, GlobsAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(GlobField<?> field, Glob value) {
+    public UpdateBuilder set(GlobField<?> field, Glob value) {
         addToMap(field, new ValueGlobAccessor(value));
         return this;
     }
 
-    public UpdateBuilder update(GlobArrayField<?> field, Glob[] values) {
+    public UpdateBuilder set(GlobArrayField<?> field, Glob[] values) {
         addToMap(field, new ValueGlobsAccessor(values));
         return this;
     }
 
-    public UpdateBuilder update(LongArrayField field, LongArrayAccessor accessor) {
+    public UpdateBuilder set(LongArrayField field, LongArrayAccessor accessor) {
         addToMap(field, accessor);
         return this;
     }
 
-    public UpdateBuilder update(LongArrayField field, long[] values) {
+    public UpdateBuilder set(LongArrayField field, long[] values) {
         addToMap(field, new ValueLongArrayAccessor(values));
         return this;
     }

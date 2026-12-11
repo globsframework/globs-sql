@@ -1,7 +1,6 @@
 package org.globsframework.sql.drivers.jdbc;
 
 import org.globsframework.sql.RetryPolicy;
-import org.globsframework.sql.SqlListener;
 import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.exceptions.ConstraintViolation;
 import org.globsframework.sql.exceptions.SerializationFailure;
@@ -112,7 +111,7 @@ public class RetryAndListenerTest extends DbServicesTestCase {
         sqlConnection.getCreateBuilder(DummyObject.TYPE)
                 .set(DummyObject.ID, 5).set(DummyObject.NAME, "watched").getRequest().apply();
         sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 5))
-                .update(DummyObject.NAME, "renamed").getRequest().apply();
+                .set(DummyObject.NAME, "renamed").getRequest().apply();
         sqlConnection.getQueryBuilder(DummyObject.TYPE).selectAll().getQuery().executeAsGlobs();
         sqlConnection.getDeleteRequest(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 5)).apply();
 

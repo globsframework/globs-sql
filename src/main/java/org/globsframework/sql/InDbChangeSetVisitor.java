@@ -16,7 +16,7 @@ public class InDbChangeSetVisitor implements ChangeSetVisitor {
     private UpdateBuilder updateBuilder;
     private FieldValues.Functor functorForUpdate = new FieldValues.Functor() {
         public void process(Field field, Object value) throws Exception {
-            updateBuilder.updateUntyped(field, value);
+            updateBuilder.setUntyped(field, value);
         }
     };
 

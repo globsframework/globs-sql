@@ -232,7 +232,7 @@ public class CookbookTest {
     @Test
     public void constraintsUpdateDelete() {
         int updated = sql.inTransaction(db -> db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
-                .update(Customer.CITY, "Paris")
+                .set(Customer.CITY, "Paris")
                 .getRequest().apply());
         assertEquals(1, updated);
         List<Glob> z = sql.read(db -> db.getQueryBuilder(Customer.TYPE,
@@ -333,7 +333,7 @@ public class CookbookTest {
         try {
             sql.runInTransaction(db -> {
                 db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
-                        .update(Customer.CITY, "Nice").getRequest().apply();
+                        .set(Customer.CITY, "Nice").getRequest().apply();
                 throw new IllegalStateException("refused");
             });
             fail();

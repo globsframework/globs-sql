@@ -36,13 +36,13 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
         UpdateBuilder updateBuilder = sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, keyValue));
 
         int nbDays = (int) LocalDate.parse("2017-12-03").getLong(ChronoField.EPOCH_DAY);
-        updateBuilder.update(DummyObject.DATE, nbDays);
+        updateBuilder.set(DummyObject.DATE, nbDays);
 
-        updateBuilder.update(DummyObject.CREATED_AT, 123321L);
+        updateBuilder.set(DummyObject.CREATED_AT, 123321L);
 
         ValueDoubleAccessor valueAccessor = new ValueDoubleAccessor(2.2);
-        updateBuilder.updateUntyped(DummyObject.VALUE, valueAccessor);
-        updateBuilder.updateUntyped(DummyObject.PASSWORD, "some blog".getBytes());
+        updateBuilder.setUntyped(DummyObject.VALUE, valueAccessor);
+        updateBuilder.setUntyped(DummyObject.PASSWORD, "some blog".getBytes());
 
         SqlRequest updateRequest = updateBuilder.getRequest();
         Key key1 = KeyBuilder.newKey(DummyObject.TYPE, 1);
@@ -87,8 +87,8 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
 
         final LocalDate laure = LocalDate.of(1973, 10, 3);
         sqlConnection.getUpdateBuilder(DummyWithDateTime.TYPE, Constraints.equal(DummyWithDateTime.uuid, "AAAAA"))
-                .update(DummyWithDateTime.date, laure)
-                .update(DummyWithDateTime.created, ZonedDateTime.of(LocalDate.of(1973, 10, 3),
+                .set(DummyWithDateTime.date, laure)
+                .set(DummyWithDateTime.created, ZonedDateTime.of(LocalDate.of(1973, 10, 3),
                         LocalTime.of(8, 0, 0), ZoneId.systemDefault()))
                 .getRequest()
                 .apply();
@@ -120,7 +120,7 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
         KeyConstraint keyAccessor = new KeyConstraint(DummyObject.TYPE);
         keyAccessor.setValue(key1);
         sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.keyEquals(keyAccessor))
-                .update(DummyObject.NAME, "world")
+                .set(DummyObject.NAME, "world")
                 .getRequest()
                 .apply();
         checkDb(key1, DummyObject.NAME, "world", sqlConnection);

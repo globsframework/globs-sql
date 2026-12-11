@@ -8,6 +8,14 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.function.Supplier;
 
+/**
+ * SQL access driven by a {@link GlobType}: create tables, insert, update, query with constraints and
+ * joins. Create one with {@link org.globsframework.sql.drivers.jdbc.JdbcSqlService}
+ * ({@code new JdbcSqlService("jdbc:hsqldb:mem:db", "sa", "")}).
+ * <p>
+ * Executed examples (cookbook): <a href="https://raw.githubusercontent.com/globsframework/globs-db/main/doc/cookbook.md">globs-sql/doc/cookbook.md</a>
+ * on GitHub — also bundled in this jar and in its {@code -sources.jar} under {@code META-INF/globs/cookbook.md}.
+ */
 public interface SqlService extends AutoCloseable {
 
     SqlConnection getDb();

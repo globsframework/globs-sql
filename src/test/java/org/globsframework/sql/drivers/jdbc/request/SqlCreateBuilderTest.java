@@ -203,7 +203,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
         final ValueIntegerAccessor idAccessor = new ValueIntegerAccessor();
         final ValueStringAccessor nameAccessor = new ValueStringAccessor();
         final BatchSqlRequest bulkUpdate = sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, idAccessor))
-                .update(DummyObject.NAME, nameAccessor)
+                .set(DummyObject.NAME, nameAccessor)
                 .getBulkRequest();
 
         for (int i = 0; i < 100; i++) {

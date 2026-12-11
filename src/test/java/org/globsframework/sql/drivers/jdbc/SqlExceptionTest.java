@@ -56,7 +56,7 @@ public class SqlExceptionTest {
                 .select(DummyObject.NAME).getNotAutoCloseQuery()) {
             Assert.assertEquals("toto", query1.executeUnique().get(DummyObject.NAME));
             db1.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 1))
-                    .update(DummyObject.NAME, "titi").getRequest().apply();
+                    .set(DummyObject.NAME, "titi").getRequest().apply();
             Assert.assertEquals("titi", query1.executeUnique().get(DummyObject.NAME));
         }
         db1.rollbackAndClose();
@@ -81,14 +81,14 @@ public class SqlExceptionTest {
                 .select(DummyObject.NAME).getQuery().executeUnique();
         Assert.assertEquals("toto", glob1.get(DummyObject.NAME));
         db1.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 1))
-                .update(DummyObject.NAME, "titi").getRequest().apply();
+                .set(DummyObject.NAME, "titi").getRequest().apply();
 
         SelectQuery query2 = db2.getQueryBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 1))
                 .select(DummyObject.NAME).getNotAutoCloseQuery();
         Glob glob2 = query2.executeUnique();
         Assert.assertEquals("titi", glob2.get(DummyObject.NAME));
         db2.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 1))
-                .update(DummyObject.NAME, "tata").getRequest().apply();
+                .set(DummyObject.NAME, "tata").getRequest().apply();
         glob2 = query2.executeUnique();
         Assert.assertEquals("tata", glob2.get(DummyObject.NAME));
         query2.close();

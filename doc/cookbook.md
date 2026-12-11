@@ -152,7 +152,7 @@ List<String> names = db.getQueryBuilder(Customer.TYPE)
 
 ```java
 db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
-        .update(Customer.CITY, "Paris")           // update(...), where the create builder says set(...)
+        .set(Customer.CITY, "Paris")
         .getRequest().apply();
 db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).apply();
 ```
@@ -189,6 +189,6 @@ two aliases, for a self join. On a query without join, `stream.getAccessor(field
 ## Pitfalls
 
 - Select something (`selectAll()` / `select(field)`) before `getQuery()`.
-- `apply()` runs a request; `UpdateBuilder.update(…)` but `CreateBuilder.set(…)`.
+- `apply()` runs a request;
 - A query from `getQuery()` runs once; use `getNotAutoCloseQuery()` to rerun it.
 - `createTable` does nothing when the table exists: it does not add missing columns (`addColumn`).

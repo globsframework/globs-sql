@@ -66,8 +66,8 @@ public class NativeTypeTest extends DbServicesTestCase {
 
         sqlConnection.getUpdateBuilder(DummyNativeTypes.TYPE,
                         Constraints.equal(DummyNativeTypes.ID, 1))
-                .update(DummyNativeTypes.REFERENCE, other)
-                .update(DummyNativeTypes.PAYLOAD, "{\"a\":42}")
+                .set(DummyNativeTypes.REFERENCE, other)
+                .set(DummyNativeTypes.PAYLOAD, "{\"a\":42}")
                 .getRequest().apply();
         sqlConnection.commit();
 
