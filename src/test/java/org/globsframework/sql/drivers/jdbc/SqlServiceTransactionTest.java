@@ -157,8 +157,7 @@ public class SqlServiceTransactionTest extends DbServicesTestCase {
     private void insert(SqlConnection connection, String name) {
         connection.getCreateBuilder(DummyObject.TYPE)
                 .set(DummyObject.NAME, name)
-                .getRequest()
-                .apply();
+                .getRequest().execute();
     }
 
     private int count(String name) {

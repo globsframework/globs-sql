@@ -112,7 +112,7 @@ public abstract class DbServicesTestCase {
         }
         SqlRequest request = createBuilder.getRequest();
         while (stream.next()) {
-            request.apply();
+            request.execute();
         }
         connection.commit();
     }

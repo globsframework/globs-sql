@@ -57,7 +57,7 @@ public class UpsertTest extends DbServicesTestCase {
         insert(1, "original", 10);
 
         try (SqlRequest request = builder(1, "ignored", 99).onConflictDoNothing(DummyObject.ID).getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
 
@@ -73,7 +73,7 @@ public class UpsertTest extends DbServicesTestCase {
         try (SqlRequest request = builder(1, "renamed", 99)
                 .onConflictUpdate(List.of(DummyObject.ID), List.of(DummyObject.NAME))
                 .getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
 
@@ -87,7 +87,7 @@ public class UpsertTest extends DbServicesTestCase {
         insert(1, "first", 10);
 
         try (SqlRequest request = builder(1, "keyed", 20).onConflictUpdate().getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
 
@@ -113,7 +113,7 @@ public class UpsertTest extends DbServicesTestCase {
             id.setValue(2);
             name.setValue("created");
             request.addBatch();
-            request.applyBatch();
+            request.executeBatch();
         }
         sqlConnection.commit();
 
@@ -197,14 +197,14 @@ public class UpsertTest extends DbServicesTestCase {
 
     private void insert(int id, String name, int count) {
         try (SqlRequest request = builder(id, name, count).getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
     }
 
     private void upsert(int id, String name, int count) {
         try (SqlRequest request = builder(id, name, count).onConflictUpdate(DummyObject.ID).getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
     }

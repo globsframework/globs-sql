@@ -19,10 +19,7 @@ import org.globsframework.core.utils.serialization.SerializedInputOutputFactory;
 import org.globsframework.core.utils.serialization.SerializedOutput;
 import org.globsframework.json.GlobsGson;
 import org.globsframework.json.annotations.IsJsonContent;
-import org.globsframework.sql.GlobTypeExtractor;
-import org.globsframework.sql.SelectQuery;
-import org.globsframework.sql.SqlConnection;
-import org.globsframework.sql.SqlService;
+import org.globsframework.sql.*;
 import org.globsframework.sql.annotations.AllSqlAnnotations;
 import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
 import org.globsframework.sql.testdb.TestDb;
@@ -119,7 +116,7 @@ public class PostgresTestCase {
         try (JdbcSqlService sqlService = TestDb.createService()) {
             sqlService.runInTransaction(db -> {
                 db.createTable(globType);
-                db.getDeleteRequest(globType).apply();
+                db.getDeleteRequest(globType).execute();
                 db.populate(List.of(data));
             });
 

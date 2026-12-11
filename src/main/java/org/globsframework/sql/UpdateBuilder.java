@@ -10,12 +10,12 @@ import java.time.ZonedDateTime;
 /**
  * Builds an update of the rows matching the constraint given to
  * {@link SqlConnection#getUpdateBuilder}: give the new values with {@code update(field, value)} (not
- * {@code set}), then {@code getRequest().apply()}.
+ * {@code set}), then {@code getRequest().execute()}.
  * <pre>{@code
  * db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
  *         .set(Customer.CITY, "Paris")
  *         .getRequest()
- *         .apply();
+ *         .execute();
  * }</pre>
  */
 public interface UpdateBuilder {

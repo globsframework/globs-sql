@@ -9,13 +9,13 @@ import java.util.List;
 import java.time.ZonedDateTime;
 
 /**
- * Builds an insert of one row: {@code set} the values, then {@code getRequest().apply()}.
+ * Builds an insert of one row: {@code set} the values, then {@code getRequest().execute()}.
  * <pre>{@code
  * db.getCreateBuilder(Customer.TYPE)
  *         .set(Customer.ID, 3)
  *         .set(Customer.NAME, "Bea")
  *         .getRequest()
- *         .apply();
+ *         .execute();
  * }</pre>
  * @see SqlConnection#populate(java.util.Collection)
  */

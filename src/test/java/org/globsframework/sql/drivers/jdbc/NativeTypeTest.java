@@ -29,7 +29,7 @@ public class NativeTypeTest extends DbServicesTestCase {
     @Before
     public void createNativeTable() {
         sqlConnection.createTable(DummyNativeTypes.TYPE);
-        sqlConnection.getDeleteRequest(DummyNativeTypes.TYPE).apply();
+        sqlConnection.getDeleteRequest(DummyNativeTypes.TYPE).execute();
         sqlConnection.commit();
     }
 
@@ -68,7 +68,7 @@ public class NativeTypeTest extends DbServicesTestCase {
                         Constraints.equal(DummyNativeTypes.ID, 1))
                 .set(DummyNativeTypes.REFERENCE, other)
                 .set(DummyNativeTypes.PAYLOAD, "{\"a\":42}")
-                .getRequest().apply();
+                .getRequest().execute();
         sqlConnection.commit();
 
         assertEquals(other, read(1).get(DummyNativeTypes.REFERENCE));
@@ -82,7 +82,7 @@ public class NativeTypeTest extends DbServicesTestCase {
                 .set(DummyNativeTypes.REFERENCE, (String) null)
                 .set(DummyNativeTypes.PAYLOAD, (String) null)
                 .getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
 
@@ -131,7 +131,7 @@ public class NativeTypeTest extends DbServicesTestCase {
                 .set(DummyNativeTypes.VERBATIM, "keep me")
                 .set(DummyNativeTypes.NESTED, DummyObject2.TYPE.instantiate().set(DummyObject2.ID, 7L))
                 .getRequest()) {
-            request.apply();
+            request.execute();
         }
         sqlConnection.commit();
     }

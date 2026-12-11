@@ -56,7 +56,7 @@ public class IsDateEpochDayTest extends DbServicesTestCase {
     @Before
     public void createTable() {
         sqlConnection.createTable(TYPE);
-        sqlConnection.getDeleteRequest(TYPE).apply();
+        sqlConnection.getDeleteRequest(TYPE).execute();
         sqlConnection.commit();
     }
 

@@ -2,7 +2,6 @@ package org.globsframework.sql.drivers.jdbc;
 
 import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.fields.Field;
-import org.globsframework.core.model.Key;
 import org.globsframework.core.utils.NanoChrono;
 import org.globsframework.core.utils.exceptions.UnexpectedApplicationState;
 import org.globsframework.sql.BatchSqlRequest;
@@ -11,12 +10,10 @@ import org.globsframework.sql.SqlService;
 import org.globsframework.sql.exceptions.SqlException;
 import org.globsframework.sql.exceptions.SqlExceptions;
 import org.globsframework.sql.constraints.Constraint;
-import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.drivers.jdbc.impl.SqlValueFieldVisitor;
 import org.globsframework.sql.drivers.jdbc.impl.ValueConstraintVisitor;
 import org.globsframework.sql.drivers.jdbc.impl.WhereClauseConstraintVisitor;
 import org.globsframework.sql.drivers.jdbc.request.SqlUpdateBuilder;
-import org.globsframework.sql.exceptions.SqlException;
 import org.globsframework.sql.utils.StringPrettyWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -56,7 +53,7 @@ public class SqlUpdateRequest implements SqlRequest, BatchSqlRequest {
         sqlValueFieldVisitor = new SqlValueFieldVisitor(preparedStatement, sqlService.getNativeValueBinder());
     }
 
-    public int apply() {
+    public int execute() {
         updateStatement();
         long start = System.nanoTime();
         try {
@@ -129,7 +126,7 @@ public class SqlUpdateRequest implements SqlRequest, BatchSqlRequest {
     }
 
     @Override
-    public int[] applyBatch() {
+    public int[] executeBatch() {
         try {
             long start = System.nanoTime();
             final int[] results = preparedStatement.executeBatch();

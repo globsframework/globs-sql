@@ -44,14 +44,14 @@ db.createTable(Customer.TYPE);       // one column per field, key fields as prim
 db.populate(List.of(c1, c2, p1));    // one row per Glob (types may be mixed); only set fields are written
 db.getCreateBuilder(Customer.TYPE)   // one row, field by field
         .set(Customer.ID, 3).set(Customer.NAME, "Bea")
-        .getRequest().apply();       // apply() runs it and returns the row count
+        .getRequest().execute();     // execute() runs it and returns the row count
 ```
 
 Inserting an existing key throws `UniqueConstraintViolation`.
 
 - `GlobField`, `GlobArrayField`, unions and array fields have no SQL equivalent: they are stored as JSON
   text in a string column and read back as Globs/arrays.
-- Upsert: `db.getCreateBuilder(TYPE).set(…).onConflictUpdate().getRequest().apply()` updates the other
+- Upsert: `db.getCreateBuilder(TYPE).set(…).onConflictUpdate().getRequest().execute()` updates the other
   columns when the key exists; `onConflictDoNothing()` keeps the existing row.
 
 ## Map onto an existing table
@@ -153,12 +153,12 @@ List<String> names = db.getQueryBuilder(Customer.TYPE)
 ```java
 db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
         .set(Customer.CITY, "Paris")
-        .getRequest().apply();
-db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).apply();
+        .getRequest().execute();
+db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).execute();
 ```
 
-A request runs with `apply()`: there is no `run()` or `execute()`. `apply()` returns the number of rows
-created, updated or deleted. To change a value from what is stored (`balance = balance - 10`), read it
+A request runs with `execute()`, like a query (`apply()` was its name up to globs-sql 5.4). It returns the
+number of rows created, updated or deleted; a batch request (`getBulkRequest()`) runs with `executeBatch()`. To change a value from what is stored (`balance = balance - 10`), read it
 then update it in the **same** `inTransaction`; throwing in the lambda rolls everything back.
 
 ## Joins
@@ -189,6 +189,6 @@ two aliases, for a self join. On a query without join, `stream.getAccessor(field
 ## Pitfalls
 
 - Select something (`selectAll()` / `select(field)`) before `getQuery()`.
-- `apply()` runs a request;
+- `execute()` runs a query as well as an insert, update or delete request;
 - A query from `getQuery()` runs once; use `getNotAutoCloseQuery()` to rerun it.
 - `createTable` does nothing when the table exists: it does not add missing columns (`addColumn`).

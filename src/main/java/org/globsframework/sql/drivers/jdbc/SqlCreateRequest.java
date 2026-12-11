@@ -26,7 +26,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -110,7 +109,7 @@ public class SqlCreateRequest implements SqlRequest, BatchSqlRequest {
         return writer.toString();
     }
 
-    public int apply() {
+    public int execute() {
         long start = System.nanoTime();
         try {
             updateStatement();
@@ -165,7 +164,7 @@ public class SqlCreateRequest implements SqlRequest, BatchSqlRequest {
         }
     }
 
-    public int[] applyBatch() {
+    public int[] executeBatch() {
         final int[] results;
         long start = System.nanoTime();
         try {

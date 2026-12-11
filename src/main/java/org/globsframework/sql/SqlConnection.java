@@ -28,7 +28,7 @@ import java.util.Set;
  *         .getQuery()
  *         .executeAsGlobs());
  * }</pre>
- * Requests built here ({@link SqlRequest}) run with {@link SqlRequest#apply()}.
+ * Requests built here ({@link SqlRequest}) run with {@link SqlRequest#execute()}.
  */
 public interface SqlConnection extends AutoCloseable {
 
@@ -43,21 +43,20 @@ public interface SqlConnection extends AutoCloseable {
 
     /**
      * Starts an insert of one row, field by field: {@code db.getCreateBuilder(TYPE).set(F1, v1).set(F2, v2)
-     * .getRequest().apply()}. To insert whole Globs, {@link #populate(Collection)} is simpler.
+     * .getRequest().execute()}. To insert whole Globs, {@link #populate(Collection)} is simpler.
      */
     CreateBuilder getCreateBuilder(GlobType globType);
 
     /**
      * Starts an update of the rows matching {@code constraint}:
-     * {@code db.getUpdateBuilder(TYPE, Constraints.equal(ID, 2)).update(CITY, "Paris").getRequest().apply()}.
-     * Note the method name, {@code update}, where {@link CreateBuilder} says {@code set}.
+     * {@code db.getUpdateBuilder(TYPE, Constraints.equal(ID, 2)).set(CITY, "Paris").getRequest().execute()}.
      */
     UpdateBuilder getUpdateBuilder(GlobType globType, Constraint constraint);
 
     SqlRequest getDeleteRequest(GlobType globType);
 
     /**
-     * @return a request deleting the rows matching {@code constraint}; run it with {@link SqlRequest#apply()}
+     * @return a request deleting the rows matching {@code constraint}; run it with {@link SqlRequest#execute()}
      */
     SqlRequest getDeleteRequest(GlobType globType, Constraint constraint);
 

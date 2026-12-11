@@ -109,11 +109,11 @@ public class RetryAndListenerTest extends DbServicesTestCase {
         });
 
         sqlConnection.getCreateBuilder(DummyObject.TYPE)
-                .set(DummyObject.ID, 5).set(DummyObject.NAME, "watched").getRequest().apply();
+                .set(DummyObject.ID, 5).set(DummyObject.NAME, "watched").getRequest().execute();
         sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 5))
-                .set(DummyObject.NAME, "renamed").getRequest().apply();
+                .set(DummyObject.NAME, "renamed").getRequest().execute();
         sqlConnection.getQueryBuilder(DummyObject.TYPE).selectAll().getQuery().executeAsGlobs();
-        sqlConnection.getDeleteRequest(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 5)).apply();
+        sqlConnection.getDeleteRequest(DummyObject.TYPE, Constraints.equal(DummyObject.ID, 5)).execute();
 
         assertEquals(statements.toString(), 4, statements.size());
         assertTrue(statements.get(0), statements.get(0).startsWith("INSERT INTO "));
@@ -143,7 +143,7 @@ public class RetryAndListenerTest extends DbServicesTestCase {
 
     private void insert(org.globsframework.sql.SqlConnection db, int id, String name) {
         db.getCreateBuilder(DummyObject.TYPE).set(DummyObject.ID, id).set(DummyObject.NAME, name)
-                .getRequest().apply();
+                .getRequest().execute();
     }
 
     private int countNamed(String name) {

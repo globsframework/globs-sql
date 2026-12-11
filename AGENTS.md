@@ -119,8 +119,8 @@ catches. They all go through `SqlExceptions` now.
 
 Only the `SqlService` templates apply a `RetryPolicy`, because only they know the failed attempt was rolled
 back. `SqlListener` is fetched from `sqlService` at each execution — no constructor plumbing — and notified
-in both the success and the failure path of `SqlSelectQuery.execute`, `SqlCreateRequest.apply`/`applyBatch`,
-`SqlUpdateRequest.apply` and `SqlDeleteBuilder.apply`. A new execution path should notify it too.
+in both the success and the failure path of `SqlSelectQuery.execute`, `SqlCreateRequest.execute`/`executeBatch`,
+`SqlUpdateRequest.execute` and `SqlDeleteBuilder.execute`. A new execution path should notify it too.
 
 ### Joins
 

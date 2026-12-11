@@ -222,10 +222,10 @@ public class MultiCreateBuilder implements CreateBuilder {
             }
         }
 
-        public int apply() throws SqlException {
+        public int execute() throws SqlException {
             int result = 0;
             for (SqlRequest sqlRequest : sqlRequests) {
-                result += sqlRequest.apply();
+                result += sqlRequest.execute();
             }
             return result;
         }
@@ -259,10 +259,10 @@ public class MultiCreateBuilder implements CreateBuilder {
             }
         }
 
-        public int[] applyBatch() {
+        public int[] executeBatch() {
             int[] result = null;
             for (BatchSqlRequest request : sqlRequests) {
-                final int[] tmp = request.applyBatch();
+                final int[] tmp = request.executeBatch();
                 if (result == null) {
                     result = tmp;
                 }

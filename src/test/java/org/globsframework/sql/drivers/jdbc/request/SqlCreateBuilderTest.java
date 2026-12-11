@@ -56,8 +56,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
                 .set(DummyObject.PASSWORD, new ValueBytesAccessor("world".getBytes()))
                 .set(DummyObject.CREATED_AT, 4324L)
                 .set(DummyObject.REAL_DATE_TIME, dateTime)
-                .getRequest()
-                .apply();
+                .getRequest().execute();
         checkDb(KeyBuilder.newKey(DummyObject.TYPE, 1), DummyObject.NAME, "hello", sqlConnection);
         checkDb(KeyBuilder.newKey(DummyObject.TYPE, 1), DummyObject.CREATED_AT, 4324L, sqlConnection);
         Assert.assertEquals("world",
@@ -85,14 +84,14 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
 
                 Integer valId2;
                 try (SqlRequest request = createBuilder.getRequest()) {
-                    request.apply();
+                    request.execute();
                     Integer valId1 = keyGeneratedAccessor.getInteger();
                     Assert.assertNotNull(valId1);
                     checkDb(KeyBuilder.newKey(GeneratedKeyObject.TYPE, valId1), GeneratedKeyObject.NAME,
                             "val1", generatedKeyConnection);
 
                     nameAccessor.setValue("val2");
-                    request.apply();
+                    request.execute();
                     valId2 = keyGeneratedAccessor.getInteger();
                     Assert.assertNotNull(valId2);
                     Assert.assertNotEquals(valId1, valId2);
@@ -162,8 +161,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
                 .set(DummyObjectWithGlob.arrayField, new ValueGlobsAccessor(new Glob[]{DummyObjectWithGlob.TYPE.instantiate()
                         .set(DummyObjectWithGlob.ID, 3), DummyObjectWithGlob.TYPE.instantiate()
                         .set(DummyObjectWithGlob.ID, 4)}))
-                .getRequest()
-                .apply();
+                .getRequest().execute();
 
         Glob glob = sqlConnection.getQueryBuilder(DummyObjectWithGlob.TYPE)
                 .selectAll().getQuery().executeUnique();
@@ -188,10 +186,10 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
             accessor.setValue(i);
             bulkRequest.addBatch();
             if (i % 10 == 0) {
-                bulkRequest.applyBatch();
+                bulkRequest.executeBatch();
             }
         }
-        bulkRequest.applyBatch();
+        bulkRequest.executeBatch();
         sqlConnection.commit();
 
         {
@@ -211,7 +209,7 @@ public class SqlCreateBuilderTest extends DbServicesTestCase {
             nameAccessor.setValue("Hello " + i);
             bulkUpdate.addBatch();
         }
-        bulkUpdate.applyBatch();
+        bulkUpdate.executeBatch();
         {
             final List<Glob> globs = sqlConnection.getQueryBuilder(DummyObject.TYPE)
                     .selectAll()

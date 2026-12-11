@@ -10,11 +10,7 @@ import org.globsframework.core.streams.GlobStream;
 import org.globsframework.core.streams.accessors.Accessor;
 import org.globsframework.core.utils.exceptions.ItemNotFound;
 import org.globsframework.core.utils.exceptions.TooManyItems;
-import org.globsframework.sql.SelectBuilder;
-import org.globsframework.sql.SelectQuery;
-import org.globsframework.sql.SqlConnection;
-import org.globsframework.sql.SqlService;
-import org.globsframework.sql.TableRef;
+import org.globsframework.sql.*;
 import org.globsframework.sql.annotations.DbFieldName;
 import org.globsframework.sql.annotations.DbTableName;
 import org.globsframework.sql.constraints.Constraint;
@@ -163,7 +159,7 @@ public class CookbookTest {
         sql.runInTransaction(db -> db.createTable(Customer.TYPE));            // exists: no-op
         int n = sql.inTransaction(db -> db.getCreateBuilder(Customer.TYPE)
                 .set(Customer.ID, 3).set(Customer.NAME, "Bea").set(Customer.CITY, "Paris")
-                .getRequest().apply());
+                .getRequest().execute());
         assertEquals(1, n);
         try {
             sql.runInTransaction(db -> db.populate(List.of(customer(1, "Again", "Nice"))));
@@ -233,13 +229,13 @@ public class CookbookTest {
     public void constraintsUpdateDelete() {
         int updated = sql.inTransaction(db -> db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
                 .set(Customer.CITY, "Paris")
-                .getRequest().apply());
+                .getRequest().execute());
         assertEquals(1, updated);
         List<Glob> z = sql.read(db -> db.getQueryBuilder(Customer.TYPE,
                         Constraints.and(Constraints.equal(Customer.CITY, "Paris"), Constraints.startWith(Customer.NAME, "Z")))
                 .selectAll().getQuery().executeAsGlobs());
         assertEquals(1, z.size());
-        sql.runInTransaction(db -> db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 2)).apply());
+        sql.runInTransaction(db -> db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 2)).execute());
         assertEquals(1, sql.read(db -> db.getQueryBuilder(Customer.TYPE).selectAll().getQuery().executeAsGlobs()).size());
     }
 
@@ -328,12 +324,12 @@ public class CookbookTest {
     @Test
     public void applyCountsAndRollback() {
         sql.runInTransaction(db -> db.populate(List.of(customer(3, "Bea", "Paris"))));
-        int deleted = sql.inTransaction(db -> db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.CITY, "Paris")).apply());
+        int deleted = sql.inTransaction(db -> db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.CITY, "Paris")).execute());
         assertEquals(2, deleted);
         try {
             sql.runInTransaction(db -> {
                 db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
-                        .set(Customer.CITY, "Nice").getRequest().apply();
+                        .set(Customer.CITY, "Nice").getRequest().execute();
                 throw new IllegalStateException("refused");
             });
             fail();
@@ -395,10 +391,10 @@ public class CookbookTest {
 
         sql.runInTransaction(db -> db.getCreateBuilder(Customer.TYPE)
                 .set(Customer.ID, 1).set(Customer.NAME, "Zoé").set(Customer.CITY, "Nice")
-                .onConflictUpdate().getRequest().apply());
+                .onConflictUpdate().getRequest().execute());
         sql.runInTransaction(db -> db.getCreateBuilder(Customer.TYPE)
                 .set(Customer.ID, 2).set(Customer.NAME, "Ignored").set(Customer.CITY, "Nice")
-                .onConflictDoNothing().getRequest().apply());
+                .onConflictDoNothing().getRequest().execute());
         List<Glob> all = sql.read(db -> db.getQueryBuilder(Customer.TYPE).selectAll().orderAsc(Customer.ID)
                 .getQuery().executeAsGlobs());
         assertEquals("Nice", all.get(0).get(Customer.CITY));

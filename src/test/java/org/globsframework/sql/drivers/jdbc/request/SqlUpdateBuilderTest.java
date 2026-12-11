@@ -48,19 +48,19 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
         Key key1 = KeyBuilder.newKey(DummyObject.TYPE, 1);
 
         keyValue.setValue(1);
-        updateRequest.apply();
+        updateRequest.execute();
         checkDb(key1, DummyObject.DATE, nbDays, sqlConnection);
         checkDb(key1, DummyObject.CREATED_AT, 123321L, sqlConnection);
         checkDb(key1, DummyObject.VALUE, 2.2, sqlConnection);
         Assert.assertEquals(new String((byte[]) getNextValue(key1, sqlConnection, DummyObject.PASSWORD)), "some blog");
 
         valueAccessor.setValue(3.3);
-        updateRequest.apply();
+        updateRequest.execute();
         checkDb(key1, DummyObject.VALUE, 3.3, sqlConnection);
 
         keyValue.setValue(2);
         Key key2 = KeyBuilder.newKey(DummyObject.TYPE, 2);
-        updateRequest.apply();
+        updateRequest.execute();
         checkDb(key2, DummyObject.VALUE, 3.3, sqlConnection);
     }
 
@@ -81,8 +81,7 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
                 .set(DummyWithDateTime.date, LocalDate.of(2022, 10, 3))
                 .set(DummyWithDateTime.created, ZonedDateTime.of(LocalDate.of(2022, 10, 3),
                         LocalTime.of(12, 0, 0), ZoneId.systemDefault()))
-                .getRequest()
-                .apply();
+                .getRequest().execute();
         sqlConnection.commit();
 
         final LocalDate laure = LocalDate.of(1973, 10, 3);
@@ -90,8 +89,7 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
                 .set(DummyWithDateTime.date, laure)
                 .set(DummyWithDateTime.created, ZonedDateTime.of(LocalDate.of(1973, 10, 3),
                         LocalTime.of(8, 0, 0), ZoneId.systemDefault()))
-                .getRequest()
-                .apply();
+                .getRequest().execute();
         sqlConnection.commit();
 
         final Optional<Glob> aaaaa = sqlConnection.getQueryBuilder(DummyWithDateTime.TYPE, Constraints.equal(DummyWithDateTime.uuid, "AAAAA"))
@@ -121,8 +119,7 @@ public class SqlUpdateBuilderTest extends DbServicesTestCase {
         keyAccessor.setValue(key1);
         sqlConnection.getUpdateBuilder(DummyObject.TYPE, Constraints.keyEquals(keyAccessor))
                 .set(DummyObject.NAME, "world")
-                .getRequest()
-                .apply();
+                .getRequest().execute();
         checkDb(key1, DummyObject.NAME, "world", sqlConnection);
     }
 

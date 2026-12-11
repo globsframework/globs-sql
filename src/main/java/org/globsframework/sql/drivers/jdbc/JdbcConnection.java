@@ -521,7 +521,7 @@ public abstract class JdbcConnection implements SqlConnection {
 
         void flush() {
             if (pending != 0) {
-                request.applyBatch();
+                request.executeBatch();
                 pending = 0;
             }
         }

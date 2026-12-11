@@ -40,14 +40,14 @@ public class DbGlobIdGenerator {
                 if (globStream.next()) {
                     id = idRef.get().getInteger() + idCount;
                     sqlConnection.getUpdateBuilder(globType, Constraints.equal(tableNameField, tableName))
-                            .set(idField, id).getRequest().apply();
+                            .set(idField, id).getRequest().execute();
                 } else {
                     id = idCount;
                     CreateBuilder builder = sqlConnection.getCreateBuilder(globType)
                             .setObject(idField, idCount)
                             .setObject(tableNameField, tableName);
                     addAdditionalInfo(builder);
-                    builder.getRequest().apply();
+                    builder.getRequest().execute();
                 }
                 sqlConnection.commitAndClose();
                 return id - idCount;

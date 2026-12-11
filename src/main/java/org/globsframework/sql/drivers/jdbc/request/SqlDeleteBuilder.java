@@ -63,7 +63,7 @@ public class SqlDeleteBuilder implements SqlRequest {
 
     }
 
-    public int apply() {
+    public int execute() {
         if (constraint != null) {
             constraint.accept(new ValueConstraintVisitor(preparedStatement, sqlService.getNativeValueBinder()));
         }
