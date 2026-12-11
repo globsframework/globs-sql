@@ -157,7 +157,7 @@ db.getUpdateBuilder(Customer.TYPE, Constraints.equal(Customer.ID, 2))
 db.getDeleteRequest(Customer.TYPE, Constraints.equal(Customer.ID, 3)).execute();
 ```
 
-A request runs with `execute()`, like a query (`apply()` was its name up to globs-sql 5.4). It returns the
+A request runs with `execute()`, like a query (`apply()` was its name up to globs-sql 5.3). It returns the
 number of rows created, updated or deleted; a batch request (`getBulkRequest()`) runs with `executeBatch()`. To change a value from what is stored (`balance = balance - 10`), read it
 then update it in the **same** `inTransaction`; throwing in the lambda rolls everything back.
 
