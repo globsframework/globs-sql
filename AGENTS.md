@@ -254,8 +254,12 @@ string back — the trick `MysqlSelectQueryTest` and `OracleSelectQueryTest` alr
 
 ### Indexes and foreign keys
 
-`createTable` ends with `createIndexes(globType)`, which reads `globType.getIndices()` (core's index model)
-*and* any `DbIndex` annotation, and creates what `DatabaseMetaData.getIndexInfo` says is missing — so it is
+Indexes live in this module, not in core: `org.globsframework.sql.index` (`Index`, `UniqueIndex`, …, moved
+from core's `metamodel.index`, which no longer exists) and the `DbIndex` type annotation that declares them
+(name = annotation key, fields by name, `IS_UNIQUE` unset reads as unique). Heavy-client modules (globs-ui)
+pull globs-sql for their in-memory indexing, through `DbIndex.indexes(type)`; `Index` objects are values.
+
+`createTable` ends with `createIndexes(globType)`, which reads the `DbIndex` annotations and creates what `DatabaseMetaData.getIndexInfo` says is missing — so it is
 idempotent, and `createIndexes` is public for adding indexes to a table that already exists. Index names are
 qualified with the table (`<table>_<declared name>`) because Postgres and HSQLDB scope index names to the
 schema, not the table.

@@ -3,7 +3,6 @@ package org.globsframework.sql.drivers.jdbc;
 import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.annotations.AutoIncrement;
 import org.globsframework.core.metamodel.fields.Field;
-import org.globsframework.core.metamodel.index.*;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.utils.collections.MultiMap;
 import org.globsframework.core.utils.exceptions.GlobsException;
@@ -12,6 +11,7 @@ import org.globsframework.core.streams.accessors.utils.ValueAccessor;
 import org.globsframework.core.utils.exceptions.UnexpectedApplicationState;
 import org.globsframework.sql.*;
 import org.globsframework.sql.annotations.DbIndex;
+import org.globsframework.sql.index.*;
 import org.globsframework.sql.Upsert;
 import org.globsframework.sql.constraints.Constraint;
 import org.globsframework.sql.drivers.jdbc.impl.SqlFieldCreationVisitor;
@@ -198,7 +198,7 @@ public abstract class JdbcConnection implements SqlConnection {
 
     public void createIndexes(GlobType globType) {
         checkConnectionIsNotClosed();
-        List<Index> indexes = declaredIndexes(globType);
+        List<Index> indexes = DbIndex.indexes(globType);
         if (indexes.isEmpty()) {
             return;
         }
@@ -232,17 +232,6 @@ public abstract class JdbcConnection implements SqlConnection {
                 throw new UnexpectedApplicationState(message, e);
             }
         }
-    }
-
-    /**
-     * Indexes declared on the type itself, plus those carried by a DbIndex annotation.
-     */
-    private static List<Index> declaredIndexes(GlobType globType) {
-        List<Index> indexes = new ArrayList<>(globType.getIndices());
-        globType.streamAnnotations(DbIndex.TYPE)
-                .map(annotation -> DbIndex.createIndex(globType, annotation))
-                .forEach(indexes::add);
-        return indexes;
     }
 
     /**

@@ -156,21 +156,26 @@ TYPE = typeBuilder.build();
 sqlConnection.createTable(StudentType.TYPE);
 ```
 
-The annotations, all with the usual Glob + `@interface` pair, live in `annotations/`: `DbTableName`,
+The annotations live in `annotations/`: `DbTableName`,
 `DbFieldName`, `DbMaxCharSize` / `DbMinCharSize`, `DbIsNullable`, `DbIndex` / `DbFieldIndex`,
 `DbNumericPrecision` / `DbNumericDigit`, `DbSqlType`, `IsDbKey`, `IsTimestamp`, `IsBigDecimal`. `DbRef` is
 declared and registered but nothing reads it — see [Indexes](#indexes).
 
 ### Indexes
 
-`createTable` also creates the indexes the type declares, whether they come from the metamodel
-(`addUniqueIndex` / `addNotUniqueIndex` on the builder, single or multi field) or from a `DbIndex`
-annotation:
+An index is declared with a `DbIndex` type annotation, on one field or several (core has no notion of
+index; it lives here, `Index` and its variants in `org.globsframework.sql.index`). `createTable` also creates
+them:
 
 ```java
-typeBuilder.addNotUniqueIndex("byName", firstName);
+typeBuilder.addAnnotation(DbIndex.notUnique("byName", firstName));
+typeBuilder.addAnnotation(DbIndex.unique("byNameAndYear", firstName, year));
 sqlConnection.createTable(StudentType.TYPE);          // CREATE TABLE, then CREATE INDEX
 ```
+
+The index name is the key of the annotation, so a type carries several, and the fields are kept by name, so
+the declaration survives a JSON round-trip of the type. `DbIndex.indexes(type)` / `DbIndex.findIndex(type,
+name)` give them as `Index` values (equal when name and fields are), for an in-memory consumer.
 
 An index name has to be unique per schema on PostgreSQL and HSQLDB, not per table, so the declared name is
 qualified with the table: `byName` on `students` becomes `students_byName`. Only a table `createTable`

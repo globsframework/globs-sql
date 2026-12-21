@@ -6,8 +6,8 @@ import org.globsframework.core.metamodel.GlobTypeBuilderFactory;
 import org.globsframework.core.metamodel.MutableGlobLinkModel;
 import org.globsframework.core.metamodel.annotations.*;
 import org.globsframework.core.metamodel.fields.*;
-import org.globsframework.core.metamodel.index.NotUniqueIndex;
 import org.globsframework.core.metamodel.links.DirectLink;
+import org.globsframework.sql.annotations.DbIndex;
 import org.globsframework.sql.annotations.DbIsNullable;
 
 public class DummyObject {
@@ -44,8 +44,7 @@ public class DummyObject {
 
     public static DirectLink LINK2;
 
-    //  public static UniqueIndex NAME_INDEX;
-    public static NotUniqueIndex DATE_INDEX;
+    public static final String DATE_INDEX = "idsIndex";
 
     static {
         GlobTypeBuilder typeBuilder = GlobTypeBuilderFactory.create("dummyObject");
@@ -72,7 +71,7 @@ public class DummyObject {
                             .add(LINK2_ID, DummyObject2.ID)
                             .publish();
                 });
-        DATE_INDEX = typeBuilder.addNotUniqueIndex("idsIndex", DATE);
+        typeBuilder.addAnnotation(DbIndex.notUnique(DATE_INDEX, DATE));
         TYPE = typeBuilder.build();
     }
 }
