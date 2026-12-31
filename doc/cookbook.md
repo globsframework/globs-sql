@@ -13,6 +13,7 @@ import org.globsframework.sql.SqlService;
 import org.globsframework.sql.TableRef;
 import org.globsframework.sql.annotations.DbFieldName;           // table / column names: globs-sql, not core
 import org.globsframework.sql.annotations.DbTableName;
+import org.globsframework.sql.annotations.DbMaxCharSize;         // size of a text column
 import org.globsframework.sql.constraints.Constraints;
 import org.globsframework.sql.drivers.jdbc.JdbcSqlService;
 import org.globsframework.sql.exceptions.UniqueConstraintViolation;
@@ -49,6 +50,9 @@ db.getCreateBuilder(Customer.TYPE)   // one row, field by field
 
 Inserting an existing key throws `UniqueConstraintViolation`.
 
+- A `StringField` becomes a `VARCHAR(255)`: inserting a longer value fails with a `SqlException`. Annotate the
+  field with `DbMaxCharSize.create(2000)` for another size, or `DbMaxCharSize.create(-1)` for an unbounded text
+  column. Core's `MaxSize` annotation has no effect on the column.
 - `GlobField`, `GlobArrayField`, unions and array fields have no SQL equivalent: they are stored as JSON
   text in a string column and read back as Globs/arrays.
 - Upsert: `db.getCreateBuilder(TYPE).set(…).onConflictUpdate().getRequest().execute()` updates the other
@@ -191,4 +195,5 @@ two aliases, for a self join. On a query without join, `stream.getAccessor(field
 - Select something (`selectAll()` / `select(field)`) before `getQuery()`.
 - `execute()` runs a query as well as an insert, update or delete request;
 - A query from `getQuery()` runs once; use `getNotAutoCloseQuery()` to rerun it.
+- A `StringField` holds 255 characters unless annotated `DbMaxCharSize`.
 - `createTable` does nothing when the table exists: it does not add missing columns (`addColumn`).

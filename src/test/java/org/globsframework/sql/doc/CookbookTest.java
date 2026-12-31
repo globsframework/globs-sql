@@ -4,6 +4,7 @@ import org.globsframework.core.metamodel.GlobType;
 import org.globsframework.core.metamodel.GlobTypeBuilder;
 import org.globsframework.core.metamodel.GlobTypeBuilderFactory;
 import org.globsframework.core.metamodel.annotations.KeyField;
+import org.globsframework.core.metamodel.annotations.MaxSize;
 import org.globsframework.core.metamodel.fields.*;
 import org.globsframework.core.model.Glob;
 import org.globsframework.core.streams.GlobStream;
@@ -12,6 +13,7 @@ import org.globsframework.core.utils.exceptions.ItemNotFound;
 import org.globsframework.core.utils.exceptions.TooManyItems;
 import org.globsframework.sql.*;
 import org.globsframework.sql.annotations.DbFieldName;
+import org.globsframework.sql.annotations.DbMaxCharSize;
 import org.globsframework.sql.annotations.DbTableName;
 import org.globsframework.sql.constraints.Constraint;
 import org.globsframework.sql.constraints.Constraints;
@@ -128,6 +130,25 @@ public class CookbookTest {
             CODE = builder.declareStringField("code", KeyField.ZERO, DbFieldName.create("SUP_CODE"));
             LABEL = builder.declareStringField("label", DbFieldName.create("SUP_LABEL"));
             COUNTRY = builder.declareStringField("country");
+            TYPE = builder.build();
+        }
+    }
+
+    public static class Note {
+        public static final GlobType TYPE;
+        public static final IntegerField ID;
+        public static final StringField SHORT;
+        public static final StringField CORE_SIZE;
+        public static final StringField SIZED;
+        public static final StringField LONG;
+
+        static {
+            GlobTypeBuilder builder = GlobTypeBuilderFactory.create("Note");
+            ID = builder.declareIntegerField("id", KeyField.ZERO);
+            SHORT = builder.declareStringField("shortText");
+            CORE_SIZE = builder.declareStringField("coreSize", MaxSize.create(2000));
+            SIZED = builder.declareStringField("sized", DbMaxCharSize.create(2000));
+            LONG = builder.declareStringField("longText", DbMaxCharSize.create(-1));
             TYPE = builder.build();
         }
     }
@@ -399,5 +420,19 @@ public class CookbookTest {
                 .getQuery().executeAsGlobs());
         assertEquals("Nice", all.get(0).get(Customer.CITY));
         assertEquals("Adam", all.get(1).get(Customer.NAME));
+    }
+
+    @Test
+    public void textColumnSize() {
+        sql.runInTransaction(db -> db.createTable(Note.TYPE));
+        Glob fits = Note.TYPE.instantiate().set(Note.ID, 1).set(Note.SHORT, "x".repeat(255))
+                .set(Note.SIZED, "x".repeat(2000)).set(Note.LONG, "x".repeat(50_000));
+        sql.runInTransaction(db -> db.populate(List.of(fits)));
+        assertEquals(50_000, sql.read(db -> db.getQueryBuilder(Note.TYPE).selectAll().getQuery().executeUnique())
+                .get(Note.LONG).length());
+        for (StringField field : List.of(Note.SHORT, Note.CORE_SIZE)) {
+            Glob tooLong = Note.TYPE.instantiate().set(Note.ID, 2).set(field, "x".repeat(256));
+            assertThrows(SqlException.class, () -> sql.runInTransaction(db -> db.populate(List.of(tooLong))));
+        }
     }
 }
