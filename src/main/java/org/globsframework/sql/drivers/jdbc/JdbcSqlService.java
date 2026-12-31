@@ -39,6 +39,7 @@ public class JdbcSqlService extends AbstractSqlService {
     private final DbType dbType;
     private Driver driver;
     private DataSource dataSource;
+    private boolean hsqldbPool;
     private volatile boolean closed;
 
     public JdbcSqlService(String dbName, String user, String password) {
@@ -89,6 +90,7 @@ public class JdbcSqlService extends AbstractSqlService {
             dataSource = ConnectionPools.create(dbName, dbInfo, poolConfig, null).orElse(null);
             if (dataSource == null && dbType == DbType.hsqldb) {
                 dataSource = createHsqldbPool();
+                hsqldbPool = true;
             }
         } catch (Exception e) {
             throw new ItemNotFound(e);
@@ -119,6 +121,18 @@ public class JdbcSqlService extends AbstractSqlService {
         hsqldbPool.getClass().getDeclaredMethod("setUrl", String.class).invoke(hsqldbPool, dbName);
         hsqldbPool.getClass().getDeclaredMethod("setProperties", Properties.class).invoke(hsqldbPool, dbInfo);
         return hsqldbPool;
+    }
+
+    /**
+     * JDBCPool is not AutoCloseable: its close(int) is the only way to release its connections, and with them the
+     * lock of a file database.
+     */
+    private static void closeHsqldbPool(DataSource pool) {
+        try {
+            pool.getClass().getMethod("close", int.class).invoke(pool, 0);
+        } catch (ReflectiveOperationException e) {
+            LOGGER.warn("Failed to close the HSQLDB connection pool", e);
+        }
     }
 
     public JdbcConnection getDb() {
@@ -179,7 +193,11 @@ public class JdbcSqlService extends AbstractSqlService {
         }
         closed = true;
         if (dataSource != null) {
-            ConnectionPools.close(dataSource);
+            if (hsqldbPool) {
+                closeHsqldbPool(dataSource);
+            } else {
+                ConnectionPools.close(dataSource);
+            }
             dataSource = null;
         }
     }
